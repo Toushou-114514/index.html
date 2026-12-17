@@ -7,9 +7,9 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Pages](https://img.shields.io/badge/GitHub%20Pages-live-brightgreen?logo=github)
 
-打开[page](https://Toushou-114514.github.io/index.html/1.html)
+打开[page](https://Toushou-114514.github.io/index.html)
 
-open[page](https://Toushou-114514.github.io/index.html/1.html)
+open[page](https://Toushou-114514.github.io/index.html)
 
 一个自动索引、零依赖的网页工具导航首页。把任意 `.html` 丢进仓库，`index.html` 会**实时抓取**并生成可点击的卡片，点一下就跳转到对应的 GitHub Pages 页面。
 
