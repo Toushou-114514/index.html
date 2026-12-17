@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toushou's index.htm</title>
+<style>
+  /* ============ Material Design 3 Tokens ============ */
+  :root{
+    /* M3 Baseline — Dark scheme (primary: blue) */
+    --md-sys-color-primary:           #ADC6FF;
+    --md-sys-color-on-primary:        #002E69;
+    --md-sys-color-primary-container:#004A94;
+    --md-sys-color-on-primary-container:#D8E2FF;
+    --md-sys-color-secondary:         #C2C6DC;
+    --md-sys-color-on-secondary:      #2C3043;
+    --md-sys-color-surface:           #111318;
+    --md-sys-color-surface-dim:       #111318;
+    --md-sys-color-surface-bright:    #37393E;
+    --md-sys-color-surface-container: #1D1F24;      /* level 1 */
+    --md-sys-color-surface-container-high:   #272A2F; /* level 2 */
+    --md-sys-color-surface-container-highest:#323539;/* level 3 */
+    --md-sys-color-on-surface:        #E3E2E6;
+    --md-sys-color-on-surface-variant:#C4C6D0;
+    --md-sys-color-outline:           #8D909B;
+    --md-sys-color-outline-variant:   #44474E;
+    --md-sys-color-error:             #F2B8B5;
+    --md-sys-color-on-error-container:#930006;
+
+    /* M3 State layer opacities */
+    --md-state-hover:  0.08;
+    --md-state-focus:  0.12;
+    --md-state-press:  0.12;
+
+    /* M3 Shape scale */
+    --md-shape-xs:  4px;
+    --md-shape-sm:  8px;
+    --md-shape-md:  12px;
+    --md-shape-lg:  16px;
+    --md-shape-xl:  28px;
+    --md-shape-full:9999px;
+
+    /* M3 Elevation (surface tint overlays) */
+    --md-elev-1: linear-gradient(rgba(255,255,255,.05),rgba(255,255,255,.05));
+    --md-elev-2: linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08));
+    --md-elev-3: linear-gradient(rgba(255,255,255,.11),rgba(255,255,255,.11));
+
+    /* M3 Typography (display / headline / title / body / label) */
+    --md-font:"Roboto","PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --md-mono:ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:var(--md-font);
+    background:var(--md-sys-color-surface);
+    color:var(--md-sys-color-on-surface);
+    min-height:100vh;
+    padding:48px 16px 40px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+
+  /* ---- Headline ---- */
+  header{margin-bottom:24px;padding:0 4px}
+  h1{
+    font-size:32px;font-weight:400;line-height:40px;letter-spacing:0;
+    color:var(--md-sys-color-on-surface);margin-bottom:8px;
+    display:flex;align-items:center;gap:12px;
+  }
+  h1 .emoji{animation:wave 2s ease-in-out infinite;display:inline-block}
+  @keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(14deg)}75%{transform:rotate(-10deg)}}
+  .desc{
+    font-size:14px;font-weight:400;line-height:20px;letter-spacing:.25px;
+    color:var(--md-sys-color-on-surface-variant);
+  }
+  .desc a{color:var(--md-sys-color-primary);text-decoration:none}
+  .desc a:hover{text-decoration:underline}
+
+  /* ---- Toolbar: search field + button (M3) ---- */
+  .toolbar{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin:24px 0 8px}
+  .field{
+    position:relative;display:inline-flex;align-items:center;
+    background:var(--md-sys-color-surface-container-highest);
+    border:1px solid var(--md-sys-color-outline);
+    border-radius:var(--md-shape-xs);
+    height:48px;width:240px;transition:border-color .15s;
+  }
+  .field:focus-within{border-color:var(--md-sys-color-primary);border-width:2px}
+  .field .lead{position:absolute;left:14px;font-size:18px;opacity:.7;pointer-events:none}
+  .search{
+    background:transparent;border:none;outline:none;color:var(--md-sys-color-on-surface);
+    font-family:var(--md-font);font-size:16px;letter-spacing:.15px;
+    width:100%;height:100%;padding:0 14px 0 42px;border-radius:var(--md-shape-xs);
+  }
+  .search::placeholder{color:var(--md-sys-color-on-surface-variant)}
+  /* M3 Filled-ish tonal button */
+  .btn{
+    position:relative;overflow:hidden;
+    height:40px;padding:0 24px;border:none;border-radius:var(--md-shape-full);
+    background:var(--md-sys-color-secondary);color:var(--md-sys-color-on-secondary);
+    font-family:var(--md-font);font-size:14px;font-weight:500;letter-spacing:.1px;
+    cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+    transition:box-shadow .15s;
+  }
+  .btn::after{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s}
+  .btn:hover::after{opacity:var(--md-state-hover)}
+  .btn:active::after{opacity:var(--md-state-press)}
+
+  .stats{
+    font-size:12px;font-weight:500;letter-spacing:.4px;text-align:center;
+    color:var(--md-sys-color-on-surface-variant);margin:14px 0 18px;text-transform:uppercase;
+  }
+
+  /* ---- Card grid (M3 cards: surface-container + outline) ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+  .card{
+    position:relative;overflow:hidden;
+    background:var(--md-sys-color-surface-container);
+    background-image:var(--md-elev-1);
+    border:1px solid var(--md-sys-color-outline-variant);
+    border-radius:var(--md-shape-lg);
+    padding:20px;text-decoration:none;color:inherit;display:block;
+    transition:box-shadow .2s,border-color .2s,transform .2s;
+  }
+  .card::after{content:"";position:absolute;inset:0;background:var(--md-sys-color-primary);opacity:0;transition:opacity .2s;pointer-events:none}
+  .card:hover{
+    border-color:var(--md-sys-color-outline);
+    background-image:var(--md-elev-2);
+    transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(0,0,0,.4);
+  }
+  .card:hover::after{opacity:var(--md-state-hover)}
+  .card:active::after{opacity:var(--md-state-press)}
+  .card>*{position:relative;z-index:1}
+  .card .icon{font-size:32px;line-height:1;margin-bottom:14px}
+  .card .name{
+    font-size:16px;font-weight:500;line-height:24px;letter-spacing:.15px;
+    color:var(--md-sys-color-on-surface);margin-bottom:6px;word-break:break-word;
+  }
+  .card .path{
+    font-size:11px;line-height:16px;letter-spacing:.3px;color:var(--md-sys-color-on-surface-variant);
+    word-break:break-all;font-family:var(--md-mono);
+  }
+  .card .arrow{
+    position:absolute;right:16px;top:16px;
+    color:var(--md-sys-color-primary);font-size:18px;transition:transform .2s;z-index:1;
+  }
+  .card:hover .arrow{transform:translate(2px,-2px)}
+
+  /* ---- States ---- */
+  .state{text-align:center;padding:52px 20px;color:var(--md-sys-color-on-surface-variant);font-size:14px;line-height:20px}
+  .spinner{
+    width:36px;height:36px;border:3px solid var(--md-sys-color-surface-container-highest);
+    border-top-color:var(--md-sys-color-primary);border-radius:50%;
+    animation:spin .8s linear infinite;margin:0 auto 16px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{color:var(--md-sys-color-error)}
+  .err .hint{font-size:12px;color:var(--md-sys-color-on-surface-variant);margin-top:10px;line-height:1.7}
+
+  /* ---- README (M3 surface container, level 2) ---- */
+  .readme{
+    margin-top:40px;
+    background:var(--md-sys-color-surface-container);
+    background-image:var(--md-elev-1);
+    border:1px solid var(--md-sys-color-outline-variant);
+    border-radius:var(--md-shape-xl);
+    padding:24px 28px;text-align:left;
+  }
+  .readme h2.title{
+    font-size:13px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;
+    color:var(--md-sys-color-primary);
+    display:flex;align-items:center;gap:8px;
+    padding-bottom:12px;margin-bottom:16px;
+    border-bottom:1px solid var(--md-sys-color-outline-variant);
+  }
+  .markdown-body{font-size:14px;line-height:24px;letter-spacing:.25px;word-wrap:break-word;color:var(--md-sys-color-on-surface)}
+  .markdown-body h1,.markdown-body h2,.markdown-body h3{font-weight:500;line-height:1.3;margin:20px 0 10px}
+  .markdown-body h1{font-size:26px}
+  .markdown-body h2{font-size:20px;padding-bottom:6px;border-bottom:1px solid var(--md-sys-color-outline-variant)}
+  .markdown-body h3{font-size:16px}
+  .markdown-body p{margin:10px 0}
+  .markdown-body a{color:var(--md-sys-color-primary);text-decoration:none}
+  .markdown-body a:hover{text-decoration:underline}
+  .markdown-body ul,.markdown-body ol{margin:10px 0 10px 22px}
+  .markdown-body li{margin:4px 0}
+  .markdown-body code{
+    background:var(--md-sys-color-surface-container-highest);
+    border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-shape-xs);
+    padding:1px 6px;font-family:var(--md-mono);font-size:12px;color:var(--md-sys-color-primary);
+  }
+  .markdown-body pre{
+    background:var(--md-sys-color-surface-container-highest);
+    border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-shape-md);
+    padding:14px;overflow-x:auto;margin:12px 0;
+  }
+  .markdown-body pre code{background:none;border:none;padding:0;color:var(--md-sys-color-on-surface)}
+  .markdown-body blockquote{
+    border-left:4px solid var(--md-sys-color-primary);border-radius:var(--md-shape-xs);
+    padding:4px 16px;color:var(--md-sys-color-on-surface-variant);margin:12px 0;
+    background:var(--md-sys-color-surface-container-high);
+  }
+  .markdown-body img{max-width:100%;border-radius:var(--md-shape-md)}
+  .markdown-body hr{border:none;border-top:1px solid var(--md-sys-color-outline-variant);margin:16px 0}
+  .markdown-body table{border-collapse:collapse;margin:12px 0;border-radius:var(--md-shape-sm);overflow:hidden}
+  .markdown-body th,.markdown-body td{border:1px solid var(--md-sys-color-outline-variant);padding:8px 14px}
+  .markdown-body th{background:var(--md-sys-color-surface-container-high)}
+  .readme .state{padding:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="emoji">🛠️</span> Toushou's index.htm</h1>
+    <p class="desc">
+      实时抓取 <b>toushou</b> 分支下的所有 <b>.html</b> 文件 ·
+      <a id="repoLink" href="#" target="_blank">查看仓库</a>
+    </p>
+  </header>
+
+  <div class="toolbar">
+    <div class="field">
+      <span class="lead">🔍</span>
+      <input class="search" id="search" placeholder="搜索…" oninput="render()">
+    </div>
+    <button class="btn" onclick="load()">🔄 刷新</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div id="list"><div class="state"><div class="spinner"></div>正在抓取仓库文件…</div></div>
+
+  <div class="readme">
+    <h2 class="title">📖 README.md</h2>
+    <div id="readme"><div class="state"><div class="spinner"></div>正在抓取 README…</div></div>
+  </div>
+</div>
+
+<script>
+/* ============ 配置区 ============ */
+const OWNER = 'Toushou-114514';
+const REPO  = 'index.html';
+const BRANCH = 'toushou';
+const PAGES_BASE = `https://${OWNER}.github.io/${REPO}/`;
+const API = `https://api.github.com/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+const README_API = `https://api.github.com/repos/${OWNER}/${REPO}/readme?ref=${BRANCH}`;
+/* =============================== */
+
+let FILES = [];
+document.getElementById('repoLink').href = `https://github.com/${OWNER}/${REPO}`;
+
+function iconFor(name){
+  const n = name.toLowerCase();
+  const map = [
+    ['calc','🧮'],['count','🔢'],['timer','⏱️'],['clock','🕐'],['time','🕐'],
+    ['note','📝'],['todo','✅'],['list','📋'],['chat','💬'],['color','🎨'],
+    ['palette','🎨'],['qr','📱'],['code','💻'],['json','🔧'],['convert','🔄'],
+    ['translat','🌐'],['weather','🌤️'],['game','🎮'],['music','🎵'],['player','🎵'],
+    ['img','🖼️'],['image','🖼️'],['photo','📷'],['compress','🗜️'],['hash','🔑'],
+    ['password','🔒'],['random','🎲'],['dice','🎲'],['map','🗺️'],['chart','📊'],
+    ['search','🔍'],['tool','🛠️'],['test','🧪'],['demo','✨'],['index','🏠']
+  ];
+  for(const [k,v] of map){ if(n.includes(k)) return v; }
+  return '📄';
+}
+
+function prettyName(file){
+  const base = file.split('/').pop();
+  return base.replace(/\.html?$/i,'').replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+}
+
+/* 刷新按钮：同时重载列表和 README */
+function load(){ fetchFiles(); loadReadme(); }
+
+/* 抓取文件列表 */
+async function fetchFiles(){
+  const list=document.getElementById('list'),stats=document.getElementById('stats');
+  list.innerHTML='<div class="state"><div class="spinner"></div>正在抓取仓库文件…</div>';stats.textContent='';
+  try{
+    const res=await fetch(API,{headers:{'Accept':'application/vnd.github+json'}});
+    if(!res.ok) throw new Error(`GitHub API 返回 ${res.status}${res.status===404?'（仓库/分支不存在或未公开）':''}`);
+    const data=await res.json();
+    FILES=(data.tree||[]).filter(t=>t.type==='blob'&&/\.html?$/i.test(t.path)).map(t=>t.path);
+    if(FILES.length===0){list.innerHTML='<div class="state">📭 该分支下暂无 .html 文件<br><span style="font-size:12px">往仓库里丢一个 xxx.html 就会自动出现在这里</span></div>';return;}
+    render();
+  }catch(e){
+    list.innerHTML=`<div class="state err">⚠️ 抓取失败：${e.message}<div class="hint">可能原因：GitHub API 匿名请求有频率限制（60次/小时）；或仓库为私有 / 分支名不对。稍后点"刷新"重试。</div></div>`;
+  }
+}
+
+function render(){
+  const list = document.getElementById('list');
+  const stats = document.getElementById('stats');
+  const kw = document.getElementById('search').value.trim().toLowerCase();
+  const files = kw ? FILES.filter(p=>p.toLowerCase().includes(kw)) : FILES;
+  stats.textContent = FILES.length ? `共 ${FILES.length} 个文件${kw?` · 匹配 ${files.length} 个`:''}` : '';
+  if(files.length===0){ list.innerHTML='<div class="state">没有匹配的文件</div>'; return; }
+  list.innerHTML = '<div class="grid">' + files.map(p=>{
+    const name = prettyName(p);
+    const url = PAGES_BASE + p.split('/').map(encodeURIComponent).join('/');
+    return `<a class="card" href="${url}" target="_blank" rel="noopener">
+      <span class="arrow">↗</span>
+      <div class="icon">${iconFor(p)}</div>
+      <div class="name">${name}</div>
+      <div class="path">${p}</div>
+    </a>`;
+  }).join('') + '</div>';
+}
+
+/* ===== 极简 Markdown → HTML ===== */
+function miniMarkdown(md){
+  let s = md.replace(/\r\n?/g,'\n');
+  s = s.replace(/```[\w-]*\n([\s\S]*?)```/g,(m,c)=>`<pre><code>${esc(c.trim())}</code></pre>`);
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,'<img alt="$1" src="$2">');
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/^###\s+(.+)$/gm,'<h3>$1</h3>')
+       .replace(/^##\s+(.+)$/gm,'<h2>$1</h2>')
+       .replace(/^#\s+(.+)$/gm,'<h1>$1</h1>');
+  s = s.replace(/`([^`]+)`/g,'<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+       .replace(/\*([^*]+)\*/g,'<em>$1</em>');
+  s = s.replace(/^>\s?(.+)$/gm,'<blockquote>$1</blockquote>');
+  s = s.replace(/^\s*(-{3,}|\*{3,})\s*$/gm,'<hr>');
+  s = s.replace(/^([\s]*)[-*+]\s+(.+)$/gm,(m,sp,t)=>`<li>${t}</li>`);
+  s = s.replace(/(<li>[\s\S]*?<\/li>)(\s*(?!<li>))/g,(m,li,tail)=>`<ul>${li}</ul>${tail}`);
+  s = s.split(/\n\s*\n/).map(block=>{
+    const t = block.trim();
+    if(!t) return '';
+    if(/^<(h1|h2|h3|ul|ol|pre|blockquote|hr|img)/.test(t)) return t;
+    return '<p>'+t.replace(/\n/g,'<br>')+'</p>';
+  }).join('\n');
+  return s;
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+async function loadReadme(){
+  const box = document.getElementById('readme');
+  try{
+    const res = await fetch(README_API,{headers:{'Accept':'application/vnd.github+json'}});
+    if(!res.ok) throw new Error(`返回 ${res.status}`);
+    const data = await res.json();
+    const md = decodeURIComponent(escape(atob(data.content||'')));
+    box.innerHTML = `<div class="markdown-body">${miniMarkdown(md)}</div>`;
+  }catch(e){
+    box.innerHTML = `<div class="state err">⚠️ README 抓取失败：${e.message}
+      <div class="hint">可稍后随"刷新"一起重试。</div></div>`;
+  }
+}
+
+/* 初次加载：同时抓列表和 README */
+(async function init(){ await Promise.all([fetchFiles(), loadReadme()]); })();
+</script>
+</body>
+</html>
