@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IP 纯净度检测 · IP Purity Checker</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+/* ============ M3 Design Tokens ============ */
+:root {
+  --md-sys-color-primary: #6750a4;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #eaddff;
+  --md-sys-color-on-primary-container: #21005d;
+  --md-sys-color-secondary: #625b71;
+  --md-sys-color-secondary-container: #e8def8;
+  --md-sys-color-on-secondary-container: #1d192b;
+  --md-sys-color-tertiary: #7d5260;
+  --md-sys-color-tertiary-container: #ffd8e4;
+  --md-sys-color-on-tertiary-container: #31111d;
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+  --md-sys-color-background: #fffbfe;
+  --md-sys-color-on-background: #1d1b20;
+  --md-sys-color-surface: #fffbfe;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f7f2fa;
+  --md-sys-color-surface-container: #f3edf7;
+  --md-sys-color-surface-container-high: #ece6f0;
+  --md-sys-color-surface-container-highest: #e6e0e9;
+  --md-sys-color-on-surface: #1d1b20;
+  --md-sys-color-on-surface-variant: #49454f;
+  --md-sys-color-outline: #79747e;
+  --md-sys-color-outline-variant: #cac4d0;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-inverse-surface: #322f35;
+  --md-sys-color-inverse-on-surface: #f5eff7;
+  --md-sys-color-inverse-primary: #d0bcff;
+  --md-sys-color-success: #1b6e3c;
+  --md-sys-color-success-container: #cff3d5;
+  --md-sys-color-warning: #8a5a00;
+  --md-sys-color-warning-container: #ffdfa1;
+  --md-sys-elevation-1: 0 1px 2px rgba(0,0,0,.15), 0 1px 3px 1px rgba(0,0,0,.06);
+  --md-sys-elevation-2: 0 2px 6px 2px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.10);
+  --md-sys-shape-xs: 4px;
+  --md-sys-shape-sm: 8px;
+  --md-sys-shape-md: 12px;
+  --md-sys-shape-lg: 16px;
+  --md-sys-shape-xl: 28px;
+  --md-sys-shape-full: 9999px;
+}
+[data-theme="dark"] {
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-on-primary: #381e72;
+  --md-sys-color-primary-container: #4f378b;
+  --md-sys-color-on-primary-container: #eaddff;
+  --md-sys-color-secondary: #ccc2dc;
+  --md-sys-color-secondary-container: #4a4458;
+  --md-sys-color-on-secondary-container: #e8def8;
+  --md-sys-color-tertiary: #efb8c8;
+  --md-sys-color-tertiary-container: #633b48;
+  --md-sys-color-on-tertiary-container: #ffd8e4;
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-error-container: #801c18;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-background: #141218;
+  --md-sys-color-on-background: #e6e0e9;
+  --md-sys-color-surface: #141218;
+  --md-sys-color-surface-container-lowest: #0f0d13;
+  --md-sys-color-surface-container-low: #1d1b20;
+  --md-sys-color-surface-container: #211f26;
+  --md-sys-color-surface-container-high: #2b2930;
+  --md-sys-color-surface-container-highest: #36343b;
+  --md-sys-color-on-surface: #e6e0e9;
+  --md-sys-color-on-surface-variant: #cac4d0;
+  --md-sys-color-outline: #938f99;
+  --md-sys-color-outline-variant: #49454f;
+  --md-sys-color-inverse-surface: #e6e0e9;
+  --md-sys-color-inverse-on-surface: #322f35;
+  --md-sys-color-inverse-primary: #6750a4;
+  --md-sys-color-success: #6dd58c;
+  --md-sys-color-success-container: #1b5e32;
+  --md-sys-color-warning: #ffd15c;
+  --md-sys-color-warning-container: #634900;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+  min-height: 100vh;
+  padding-bottom: 48px;
+  transition: background .3s, color .3s;
+  -webkit-font-smoothing: antialiased;
+}
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal; font-style: normal;
+  font-size: 22px; line-height: 1; letter-spacing: normal;
+  text-transform: none; display: inline-block; white-space: nowrap;
+  word-wrap: normal; direction: ltr;
+  -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+}
+
+/* ============ Top App Bar ============ */
+.app-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 16px;
+  height: 64px; padding: 0 20px;
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.app-bar-title { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
+.app-bar-title .logo {
+  width:40px; height:40px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.app-bar-title h1 {
+  font-size: 20px; font-weight: 500; line-height: 28px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.app-bar-actions { display:flex; gap:8px; }
+.icon-btn {
+  width:40px; height:40px; border:none; border-radius:50%;
+  background:transparent; color:var(--md-sys-color-on-surface-variant);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-family:inherit; font-size:13px; font-weight:500;
+  transition: background .2s;
+}
+.icon-btn:hover { background: var(--md-sys-color-surface-container-high); }
+.lang-chip { width:auto; padding:0 14px; border-radius:var(--md-sys-shape-full);
+  border:1px solid var(--md-sys-color-outline-variant); }
+
+/* ============ Hero ============ */
+.hero {
+  max-width: 1180px; margin: 0 auto; padding: 32px 20px 8px;
+  text-align:center;
+}
+.hero .eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:13px; font-weight:500; color:var(--md-sys-color-primary);
+  background:var(--md-sys-color-primary-container);
+  padding:6px 14px; border-radius:var(--md-sys-shape-full); margin-bottom:16px;
+}
+.hero h2 { font-size:34px; font-weight:400; line-height:42px; letter-spacing:-.5px; }
+.hero p { font-size:15px; color:var(--md-sys-color-on-surface-variant); margin-top:8px; }
+
+/* ============ Search Bar ============ */
+.search-wrap {
+  max-width: 720px; margin: 24px auto 8px; padding: 0 20px;
+}
+.search-bar {
+  display:flex; align-items:center; gap:12px;
+  background:var(--md-sys-color-surface-container-high);
+  border-radius:var(--md-sys-shape-xl);
+  padding:6px 6px 6px 20px;
+  box-shadow: var(--md-sys-elevation-1);
+  border: 2px solid transparent; transition: border-color .2s;
+}
+.search-bar:focus-within { border-color: var(--md-sys-color-primary); }
+.search-bar .material-symbols-rounded { color:var(--md-sys-color-on-surface-variant); }
+.search-bar input {
+  flex:1; border:none; background:transparent; outline:none;
+  font-family:inherit; font-size:16px; color:var(--md-sys-color-on-surface);
+  min-width:0;
+}
+.search-bar input::placeholder { color:var(--md-sys-color-on-surface-variant); opacity:.8; }
+.btn-filled {
+  border:none; border-radius:var(--md-sys-shape-full);
+  background:var(--md-sys-color-primary); color:var(--md-sys-color-on-primary);
+  font-family:inherit; font-size:14px; font-weight:500;
+  padding:12px 24px; cursor:pointer; display:inline-flex;
+  align-items:center; gap:8px; white-space:nowrap;
+  transition: box-shadow .2s, transform .1s;
+}
+.btn-filled:hover { box-shadow:var(--md-sys-elevation-1); }
+.btn-filled:active { transform:scale(.97); }
+.btn-filled:disabled { opacity:.6; cursor:not-allowed; }
+.search-hint { text-align:center; font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-top:10px; }
+
+/* ============ Detected IP banner ============ */
+.ip-banner-wrap { max-width:720px; margin:18px auto 0; padding:0 20px; }
+.ip-banner {
+  display:flex; align-items:center; gap:16px;
+  background:linear-gradient(135deg, var(--md-sys-color-primary-container), var(--md-sys-color-secondary-container));
+  color:var(--md-sys-color-on-primary-container);
+  border-radius:var(--md-sys-shape-lg);
+  padding:18px 20px;
+  box-shadow:var(--md-sys-elevation-1);
+}
+.ip-banner-icon { font-size:30px; flex-shrink:0; }
+.ip-banner-text { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ip-banner-label { font-size:12px; opacity:.8; letter-spacing:.5px; }
+.ip-banner-value {
+  font-size:26px; font-weight:700; line-height:1.2; letter-spacing:.5px;
+  font-variant-numeric:tabular-nums; word-break:break-all; font-family:'Roboto',monospace;
+}
+.ip-copy-btn {
+  width:44px; height:44px; flex-shrink:0; border:none; border-radius:50%;
+  background:rgba(255,255,255,.28); color:inherit; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:background .2s;
+}
+.ip-copy-btn:hover { background:rgba(255,255,255,.45); }
+.ip-copy-btn .material-symbols-rounded { font-size:20px; }
+[data-theme="dark"] .ip-copy-btn { background:rgba(0,0,0,.2); }
+[data-theme="dark"] .ip-copy-btn:hover { background:rgba(0,0,0,.35); }
+
+/* ============ Layout ============ */
+.container { max-width:1180px; margin:0 auto; padding: 12px 20px 0; }
+.card {
+  background:var(--md-sys-color-surface-container-low);
+  border-radius:var(--md-sys-shape-lg);
+  padding:24px;
+  box-shadow:var(--md-sys-elevation-1);
+}
+.card-title {
+  display:flex; align-items:center; gap:10px;
+  font-size:16px; font-weight:500; line-height:24px;
+  color:var(--md-sys-color-on-surface); margin-bottom:20px;
+}
+.card-title .material-symbols-rounded { color:var(--md-sys-color-primary); }
+.card-title .subtitle { font-size:12px; color:var(--md-sys-color-on-surface-variant); font-weight:400; margin-left:auto; }
+
+/* Top grid: gauge + location */
+.top-grid { display:grid; grid-template-columns: 340px 1fr; gap:20px; }
+.gauge-card { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.gauge { position:relative; width:200px; height:200px; margin:4px auto 8px; }
+.gauge svg { width:100%; height:100%; transform:rotate(-90deg); }
+.gauge-track { fill:none; stroke:var(--md-sys-color-surface-container-highest); stroke-width:14; }
+.gauge-progress {
+  fill:none; stroke-width:14; stroke-linecap:round;
+  stroke-dasharray:527.79; stroke-dashoffset:527.79;
+  transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1), stroke .5s;
+}
+.gauge-center {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+}
+.gauge-score { font-size:56px; font-weight:500; line-height:1; letter-spacing:-2px; }
+.gauge-score small { font-size:18px; color:var(--md-sys-color-on-surface-variant); }
+.gauge-grade { font-size:15px; font-weight:500; margin-top:6px; }
+.gauge-wrap-badge {
+  display:inline-flex; align-items:center; gap:6px; font-size:12px;
+  color:var(--md-sys-color-on-surface-variant); margin-top:12px;
+  padding:6px 12px; border-radius:var(--md-sys-shape-full);
+  background:var(--md-sys-color-surface-container);
+}
+
+/* Location */
+.loc-header { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+.flag-img { height:44px; width:66px; border-radius:10px; box-shadow:var(--md-sys-elevation-1); background:transparent; object-fit:cover; object-position:center; display:block; flex-shrink:0; transition:width .2s ease; }
+.loc-place { font-size:24px; font-weight:500; line-height:30px; }
+.loc-country { font-size:14px; color:var(--md-sys-color-on-surface-variant); }
+.kv-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.kv { background:var(--md-sys-color-surface-container); border-radius:var(--md-sys-shape-md); padding:12px 14px; }
+.kv .k { font-size:11px; color:var(--md-sys-color-on-surface-variant); text-transform:uppercase; letter-spacing:.5px; }
+.kv .v { font-size:14px; font-weight:500; margin-top:4px; word-break:break-all; display:flex; align-items:center; gap:6px; }
+
+/* Mid grid: map + services */
+.mid-grid { display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:20px; }
+.map-card { overflow:hidden; padding-bottom:0; }
+#map { height:320px; width:100%; border-radius:var(--md-sys-shape-md); background:var(--md-sys-color-surface-container-highest); }
+.map-footer { display:flex; justify-content:space-between; align-items:center; padding:12px 0 0; font-size:12px; color:var(--md-sys-color-on-surface-variant); }
+.map-footer .coord { font-variant-numeric:tabular-nums; }
+/* Map nested inside geolocation column */
+.geo-map { margin-top:18px; }
+.geo-map-title { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; margin-bottom:10px; }
+.geo-map-title .material-symbols-rounded { color:var(--md-sys-color-primary); font-size:19px; }
+.geo-map #map { height:250px; }
+
+/* Services */
+.service-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.service-item {
+  display:flex; align-items:center; gap:12px;
+  background:var(--md-sys-color-surface-container);
+  border-radius:var(--md-sys-shape-md); padding:12px;
+}
+.brand-icon { width:30px; height:30px; flex-shrink:0; display:inline-block; background-color:currentColor;
+  -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-position:center; mask-position:center; }
+.service-logo { width:30px; height:30px; }
+.service-meta { flex:1; min-width:0; }
+.service-name { font-size:14px; font-weight:500; line-height:18px; }
+.service-reason { font-size:11px; color:var(--md-sys-color-on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.status-pill {
+  font-size:11px; font-weight:500; padding:5px 10px; border-radius:var(--md-sys-shape-full);
+  white-space:nowrap;
+}
+.st-excellent { background:var(--md-sys-color-success-container); color:var(--md-sys-color-success); }
+.st-good { background:var(--md-sys-color-success-container); color:var(--md-sys-color-success); }
+.st-fair { background:var(--md-sys-color-warning-container); color:var(--md-sys-color-warning); }
+.st-bad { background:var(--md-sys-color-error-container); color:var(--md-sys-color-error); }
+
+/* Bottom grid: latency + speed */
+.bottom-grid { display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:20px; }
+.metric-row {
+  display:flex; align-items:center; gap:12px; padding:11px 0;
+  border-bottom:1px solid var(--md-sys-color-outline-variant);
+}
+.metric-row:last-child { border-bottom:none; }
+.metric-logo { width:24px; height:24px; }
+.metric-name { flex:1; font-size:14px; }
+.metric-val { font-size:15px; font-weight:500; font-variant-numeric:tabular-nums; }
+.metric-val.fast { color:var(--md-sys-color-success); }
+.metric-val.mid { color:var(--md-sys-color-warning); }
+.metric-val.slow { color:var(--md-sys-color-error); }
+.ping-bar { height:4px; border-radius:2px; background:var(--md-sys-color-surface-container-highest); margin-top:5px; overflow:hidden; }
+.ping-bar > div { height:100%; border-radius:2px; transition:width .6s ease; }
+
+.speed-box { display:flex; gap:12px; }
+.speed-half { flex:1; background:var(--md-sys-color-surface-container); border-radius:var(--md-sys-shape-md); padding:18px; text-align:center; }
+.speed-icon { width:44px; height:44px; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container); }
+.speed-num { font-size:30px; font-weight:500; line-height:1; font-variant-numeric:tabular-nums; }
+.speed-unit { font-size:13px; color:var(--md-sys-color-on-surface-variant); }
+.speed-sub { font-size:11px; color:var(--md-sys-color-on-surface-variant); margin-top:6px; }
+.speed-actions { margin-top:16px; display:flex; justify-content:center; }
+
+/* Reasons card */
+.reasons-card { margin-top:20px; }
+.reason-chips { display:flex; flex-wrap:wrap; gap:10px; }
+.reason-chip {
+  display:inline-flex; align-items:center; gap:7px; font-size:13px;
+  padding:8px 14px; border-radius:var(--md-sys-shape-sm);
+  background:var(--md-sys-color-surface-container);
+}
+.reason-chip .material-symbols-rounded { font-size:18px; }
+.rc-neg { color:var(--md-sys-color-error); }
+.rc-pos { color:var(--md-sys-color-success); }
+.rc-neu { color:var(--md-sys-color-on-surface-variant); }
+.method-note { margin-top:16px; font-size:12px; line-height:19px; color:var(--md-sys-color-on-surface-variant); background:var(--md-sys-color-surface-container); border-radius:var(--md-sys-shape-md); padding:14px 16px; }
+
+/* Loading / error */
+.loading-overlay { position:fixed; top:64px; left:0; right:0; height:3px; z-index:60; overflow:hidden; display:none; }
+.loading-overlay.show { display:block; }
+.loading-overlay::after { content:''; position:absolute; top:0; left:-40%; width:40%; height:100%; background:var(--md-sys-color-primary); animation:indef 1.2s infinite ease-in-out; }
+@keyframes indef { 0%{left:-40%} 100%{left:100%} }
+.skeleton { opacity:.45; pointer-events:none; }
+.toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px);
+  background:var(--md-sys-color-inverse-surface); color:var(--md-sys-color-inverse-on-surface);
+  padding:14px 22px; border-radius:var(--md-sys-shape-sm); font-size:14px; z-index:100;
+  box-shadow:var(--md-sys-elevation-2); opacity:0; transition:all .3s; max-width:90vw;
+}
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+.footer-note { text-align:center; font-size:12px; color:var(--md-sys-color-on-surface-variant); margin-top:32px; line-height:20px; }
+
+/* Responsive */
+@media (max-width: 860px) {
+  .top-grid, .mid-grid, .bottom-grid { grid-template-columns:1fr; }
+  .kv-grid { grid-template-columns:1fr 1fr; }
+  .hero h2 { font-size:27px; }
+  .app-bar-title h1 { font-size:17px; }
+}
+@media (max-width: 480px) {
+  .kv-grid, .service-list { grid-template-columns:1fr; }
+  .hero h2 { font-size:23px; }
+  .speed-box { flex-direction:column; }
+}
+
+/* ============ Overview combined card ============ */
+.overview-card { padding:0; overflow:hidden; }
+.overview-banner {
+  display:flex; align-items:center; gap:14px;
+  padding:20px 24px;
+  background:linear-gradient(100deg, var(--md-sys-color-primary-container), var(--md-sys-color-secondary-container));
+  color:var(--md-sys-color-on-primary-container);
+}
+.overview-banner .ob-icon {
+  width:46px; height:46px; border-radius:50%; flex-shrink:0;
+  background:rgba(255,255,255,.35); display:flex; align-items:center; justify-content:center;
+}
+.overview-banner .ob-label { font-size:12px; opacity:.85; letter-spacing:.5px; }
+.overview-banner .ob-ip { font-size:30px; font-weight:500; line-height:1.15; font-variant-numeric:tabular-nums; word-break:break-all; }
+.overview-banner .ob-copy {
+  margin-left:auto; border:none; cursor:pointer; flex-shrink:0;
+  width:44px; height:44px; border-radius:50%;
+  background:rgba(255,255,255,.35); color:inherit;
+  display:flex; align-items:center; justify-content:center;
+}
+.overview-banner .ob-copy:hover { background:rgba(255,255,255,.55); }
+.overview-grid { display:grid; grid-template-columns:280px 1fr; gap:8px; padding:24px; }
+.overview-gauge { display:flex; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid var(--md-sys-color-outline-variant); padding-right:24px; }
+.overview-geo .kv-grid { margin-top:4px; }
+
+/* ============ Generic detection checks ============ */
+.check-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.check-item {
+  display:flex; align-items:flex-start; gap:12px;
+  background:var(--md-sys-color-surface-container);
+  border-radius:var(--md-sys-shape-md); padding:14px;
+  min-height:78px;
+}
+.check-item .ci-icon {
+  width:36px; height:36px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--md-sys-color-secondary-container);
+  color:var(--md-sys-color-on-secondary-container);
+}
+.check-item .ci-icon .material-symbols-rounded { font-size:20px; }
+.ci-body { flex:1; min-width:0; }
+.ci-title { font-size:13px; font-weight:500; line-height:18px; display:flex; align-items:center; gap:6px; }
+.ci-desc { font-size:11px; color:var(--md-sys-color-on-surface-variant); margin-top:3px; line-height:15px; word-break:break-word; }
+.ci-badge {
+  font-size:10px; font-weight:500; padding:2px 8px; border-radius:var(--md-sys-shape-full);
+  white-space:nowrap; flex-shrink:0;
+}
+.ci-ok    { background:var(--md-sys-color-success-container); color:var(--md-sys-color-success); }
+.ci-warn  { background:var(--md-sys-color-warning-container); color:var(--md-sys-color-warning); }
+.ci-bad   { background:var(--md-sys-color-error-container); color:var(--md-sys-color-error); }
+.ci-idle  { background:var(--md-sys-color-surface-container-highest); color:var(--md-sys-color-on-surface-variant); }
+
+.card-actions { display:flex; justify-content:flex-end; margin-top:18px; gap:10px; flex-wrap:wrap; }
+.btn-tonal {
+  border:none; border-radius:var(--md-sys-shape-full); cursor:pointer;
+  background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container);
+  font-family:inherit; font-size:13px; font-weight:500;
+  padding:10px 20px; display:inline-flex; align-items:center; gap:8px;
+  transition:box-shadow .2s, transform .1s;
+}
+.btn-tonal:hover { box-shadow:var(--md-sys-elevation-1); }
+.btn-tonal:active { transform:scale(.97); }
+.btn-tonal:disabled { opacity:.55; cursor:not-allowed; }
+.btn-tonal .material-symbols-rounded { font-size:18px; }
+.check-note { font-size:11px; color:var(--md-sys-color-on-surface-variant); line-height:17px; margin-top:14px; padding:12px 14px; background:var(--md-sys-color-surface-container); border-radius:var(--md-sys-shape-sm); }
+
+@media (max-width:860px){
+  .check-grid { grid-template-columns:repeat(2,1fr); }
+  .overview-grid { grid-template-columns:1fr; }
+  .overview-gauge { border-right:none; border-bottom:1px solid var(--md-sys-color-outline-variant); padding:0 0 20px; }
+}
+@media (max-width:520px){
+  .check-grid { grid-template-columns:1fr; }
+  .overview-banner .ob-ip { font-size:24px; }
+}
+
+/* Leaflet dark theme tweak */
+[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+[data-theme="dark"] .leaflet-control-attribution { background:rgba(0,0,0,.6) !important; color:#aaa !important; }
+[data-theme="dark"] .leaflet-control-attribution a { color:#bbb !important; }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingBar"></div>
+
+<header class="app-bar">
+  <div class="app-bar-title">
+    <span class="logo"><span class="material-symbols-rounded">verified_user</span></span>
+    <h1 data-i18n="appTitle">IP 纯净度检测</h1>
+  </div>
+  <div class="app-bar-actions">
+    <button class="icon-btn lang-chip" id="langBtn" title="Switch language">中 / EN</button>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme"><span class="material-symbols-rounded">dark_mode</span></button>
+  </div>
+</header>
+
+<section class="hero">
+  <span class="eyebrow"><span class="material-symbols-rounded" style="font-size:16px;">radar</span><span data-i18n="eyebrow">实时 IP 信誉分析</span></span>
+  <h2 data-i18n="heroTitle">你的 IP 到底干不干净？</h2>
+  <p data-i18n="heroSub">数据中心、代理、住宅？一查便知 —— 顺便看看各大平台对它的态度。</p>
+</section>
+
+<div class="search-wrap">
+  <div class="search-bar">
+    <span class="material-symbols-rounded">search</span>
+    <input id="ipInput" type="text" spellcheck="false" autocomplete="off"
+           placeholder="留空检测本机 IP，或输入 IP 地址 / 域名（如 8.8.8.8）" data-i18n-ph="ipPlaceholder" />
+    <button class="btn-filled" id="checkBtn"><span class="material-symbols-rounded" style="font-size:19px;">bolt</span><span data-i18n="checkBtn">开始检测</span></button>
+  </div>
+  <div class="search-hint" data-i18n="searchHint">支持 IPv4 / IPv6 / 域名 · 数据来自多个公开 IP 情报服务</div>
+</div>
+
+<main class="container" id="mainContent">
+
+  <!-- Reasons (moved above overview) -->
+  <div class="card reasons-card">
+    <div class="card-title"><span class="material-symbols-rounded">fact_check</span><span data-i18n="reasonTitle">评分依据</span></div>
+    <div class="reason-chips" id="reasonChips"></div>
+    <div class="method-note" data-i18n="methodNote"></div>
+  </div>
+
+  <!-- Overview: IP banner + gauge + geolocation in ONE card -->
+  <div class="card overview-card" style="margin-top:20px;">
+    <div class="overview-banner" id="ipBanner">
+      <div class="ob-icon"><span class="material-symbols-rounded">language</span></div>
+      <div>
+        <div class="ob-label" data-i18n="detectedIp">检测到的 IP</div>
+        <div class="ob-ip" id="bannerIp">检测中…</div>
+      </div>
+      <button class="ob-copy" id="bannerCopy" title="复制 IP"><span class="material-symbols-rounded">content_copy</span></button>
+    </div>
+    <div class="overview-grid">
+      <div class="overview-gauge">
+        <div class="card-title" style="align-self:flex-start;"><span class="material-symbols-rounded">verified_user</span><span data-i18n="purityScore">纯净度评分</span></div>
+        <div class="gauge">
+          <svg viewBox="0 0 200 200">
+            <circle class="gauge-track" cx="100" cy="100" r="84"></circle>
+            <circle class="gauge-progress" id="gaugeProgress" cx="100" cy="100" r="84"></circle>
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-score" id="gaugeScore">--<small>/100</small></div>
+            <div class="gauge-grade" id="gaugeGrade" style="color:var(--md-sys-color-on-surface-variant)">检测中…</div>
+          </div>
+        </div>
+        <div class="gauge-wrap-badge" id="ipTypeBadge"><span class="material-symbols-rounded" style="font-size:16px;">schedule</span><span data-i18n="awaiting">等待检测</span></div>
+      </div>
+      <div class="overview-geo">
+        <div class="card-title"><span class="material-symbols-rounded">location_on</span><span data-i18n="geolocation">地理归属</span><span class="subtitle" id="locSource"></span></div>
+        <div class="loc-header">
+          <img class="flag-img" id="flagImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="flag" />
+          <div>
+            <div class="loc-place" id="locPlace">--</div>
+            <div class="loc-country" id="locCountry">--</div>
+          </div>
+        </div>
+        <div class="kv-grid">
+          <div class="kv"><div class="k" data-i18n="ipAddress">IP 地址</div><div class="v" id="kvIp">--</div></div>
+          <div class="kv"><div class="k" data-i18n="ispOrg">运营商 / 组织</div><div class="v" id="kvOrg">--</div></div>
+          <div class="kv"><div class="k" data-i18n="asn">ASN</div><div class="v" id="kvAsn">--</div></div>
+          <div class="kv"><div class="k" data-i18n="ipType">IP 类型</div><div class="v" id="kvType">--</div></div>
+          <div class="kv"><div class="k" data-i18n="timezone">时区</div><div class="v" id="kvTz">--</div></div>
+          <div class="kv"><div class="k" data-i18n="postal">邮编</div><div class="v" id="kvPostal">--</div></div>
+        </div>
+        <div class="geo-map">
+          <div class="geo-map-title"><span class="material-symbols-rounded">map</span><span data-i18n="mapTitle">位置地图</span></div>
+          <div id="map"></div>
+          <div class="map-footer">
+            <span class="coord" id="mapCoord">--</span>
+            <span id="mapAttribution">© OpenStreetMap contributors</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Services (full width) -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title"><span class="material-symbols-rounded">apps</span><span data-i18n="serviceTitle">平台适配度</span><span class="subtitle" data-i18n="serviceSub">基于 IP 类型与地区推断</span></div>
+    <div class="service-list" id="serviceList"></div>
+  </div>
+
+  <!-- Basic network environment checks -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title"><span class="material-symbols-rounded">policy</span><span data-i18n="envTitle">基础上网环境检测</span><span class="subtitle" data-i18n="envSub">浏览器本地探测</span></div>
+    <div class="check-grid" id="envGrid"></div>
+    <div class="card-actions">
+      <button class="btn-tonal" id="envBtn"><span class="material-symbols-rounded">play_arrow</span><span data-i18n="envRun">开始检测</span></button>
+    </div>
+    <div class="check-note" data-i18n="envNote"></div>
+  </div>
+
+  <!-- IP type detection -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title"><span class="material-symbols-rounded">gpp_maybe</span><span data-i18n="typeTitle">IP 类型识别</span><span class="subtitle" data-i18n="typeSub">匿名性与代理特征</span></div>
+    <div class="check-grid" id="typeGrid"></div>
+    <div class="check-note" data-i18n="typeNote"></div>
+  </div>
+
+  <!-- Bottom: latency + speed -->
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="card-title"><span class="material-symbols-rounded">network_ping</span><span data-i18n="latencyTitle">网络延迟</span><span class="subtitle" data-i18n="latencySub">当前网络到各节点</span></div>
+      <div id="latencyList"></div>
+      <div class="card-actions">
+        <button class="btn-tonal" id="latencyBtn"><span class="material-symbols-rounded">network_ping</span><span data-i18n="latencyRun">测试延迟</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="material-symbols-rounded">speed</span><span data-i18n="speedTitle">测速</span><span class="subtitle" data-i18n="speedSub">Cloudflare 测速节点 · 手动触发</span></div>
+      <div class="speed-box">
+        <div class="speed-half">
+          <div class="speed-icon"><span class="material-symbols-rounded">download</span></div>
+          <div class="speed-num" id="dlNum">--</div>
+          <div class="speed-unit">Mbps</div>
+          <div class="speed-sub" id="dlSub">下载 · -- MB/s</div>
+        </div>
+        <div class="speed-half">
+          <div class="speed-icon"><span class="material-symbols-rounded">upload</span></div>
+          <div class="speed-num" id="ulNum">--</div>
+          <div class="speed-unit">Mbps</div>
+          <div class="speed-sub" id="ulSub">上传 · -- MB/s</div>
+        </div>
+      </div>
+      <div class="card-actions" style="justify-content:center;">
+        <button class="btn-tonal" id="dlBtn"><span class="material-symbols-rounded">download</span><span data-i18n="dlRun">测下载</span></button>
+        <button class="btn-tonal" id="ulBtn"><span class="material-symbols-rounded">upload</span><span data-i18n="ulRun">测上传</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span data-i18n="footer1">本工具通过公开情报、ASN 类型与启发式规则综合评估，结果仅供参考。</span><br>
+    <span data-i18n="footer2">所有检测均在浏览器本地发起，不会上传你的任何数据。</span>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== i18n ================ */
+const I18N = {
+  zh: {
+    appTitle:'IP 纯净度检测', eyebrow:'实时 IP 信誉分析',
+    heroTitle:'你的 IP 到底干不干净？',
+    heroSub:'数据中心、代理、住宅？一查便知 —— 顺便看看各大平台对它的态度。',
+    ipPlaceholder:'留空检测本机 IP，或输入 IP 地址 / 域名（如 8.8.8.8）',
+    searchHint:'支持 IPv4 / IPv6 / 域名 · 数据来自多个公开 IP 情报服务',
+    checkBtn:'开始检测', checking:'检测中…', awaiting:'等待检测',
+    purityScore:'纯净度评分', geolocation:'地理归属',
+    ipAddress:'IP 地址', ispOrg:'运营商 / 组织', asn:'ASN', ipType:'IP 类型', timezone:'时区', postal:'邮编',
+    mapTitle:'位置地图', mapProvider:'© OpenStreetMap contributors',
+    serviceTitle:'平台适配度', serviceSub:'基于 IP 类型与地区推断',
+    latencyTitle:'网络延迟', latencySub:'当前网络到各节点',
+    speedTitle:'测速', speedSub:'Cloudflare 测速节点',
+    download:'下载', upload:'上传',
+    awaiting2:'等待检测', analyzing:'分析中…',
+    gradeExtreme:'极度纯净', gradeVery:'非常纯净', gradeFairly:'较纯净', gradeAverage:'一般', gradeImpure:'不纯净', gradeBad:'极度不纯净',
+    typeResidential:'住宅宽带', typeDatacenter:'数据中心 / 机房',
+    typeMobile:'移动网络', typeVpn:'代理 / VPN', typeUnknown:'未知类型',
+    reasonTitle:'判定依据',
+    methodNote:'评分综合以下维度：IP 类型（住宅 / 机房 / 移动）、ASN 归属（云厂商 / 宽带运营商）、已知代理/VPN 特征、地区信誉等。住宅宽带分数最高，云主机与代理分数最低。评分仅供参考，不构成任何绝对结论。',
+    footerNote:'IP 情报来源：ipapi.co · ipinfo.io · ipwho.is · 延迟与测速：Cloudflare · 地图 © OpenStreetMap',
+    errGeneric:'检测失败，请检查网络后重试',
+    errInvalid:'IP 或域名格式不正确',
+    coped:'已复制', detectFail:'检测失败，请稍后重试',
+    residential:'住宅宽带', datacenter:'数据中心', mobileNet:'移动网络', proxyVpn:'代理 / VPN', unknown:'未知',
+    stExcellent:'非常适合', stGood:'适合', stFair:'一般', stBad:'不推荐',
+    reasonResidential:'住宅 IP', reasonDatacenter:'数据中心 IP', reasonVpn:'疑似代理/VPN',
+    reasonMobile:'移动网络', unknownOrg:'来源未知', privateIp:'私有/保留地址',
+    lowAbuse: '低滥用风险', highRiskCountry:'高风险地区',
+    pingFail:'超时', speedDone:'测速完成', speedRunning:'测速中…',
+    dlFail:'下载测试失败', ulFail:'上传测试失败',
+    detectDone:'检测完成', detectFailed:'检测失败',
+    toastCopied:'IP 已复制到剪贴板',
+    methodTitle:'判定依据',
+  },
+  en: {
+    appTitle:'IP Purity Checker', eyebrow:'Live IP reputation analysis',
+    heroTitle:'How clean is your IP really?',
+    heroSub:'Datacenter, proxy or residential? Find out — plus how top platforms treat it.',
+    ipPlaceholder:'Leave blank to detect your IP, or enter an IP / domain (e.g. 8.8.8.8)',
+    checkBtn:'Check Now', searchHint:'Supports IPv4 / IPv6 / domains · Data from multiple public IP intelligence services',
+    purityScore:'Purity Score', geolocation:'Geolocation', awaiting:'Awaiting check',
+    ipAddress:'IP Address', ispOrg:'ISP / Organization', asn:'ASN', ipType:'IP Type', timezone:'Timezone', postal:'Postal Code',
+    mapTitle:'Location Map', mapProvider:'© OpenStreetMap contributors',
+    serviceTitle:'Platform Compatibility', serviceSub:'Inferred from IP type & region',
+    latencyTitle:'Network Latency', latencySub:'From your network to nodes',
+    speedTitle:'Speed Test', speedSub:'Cloudflare speed node',
+    reasonsTitle:'Detection Basis',
+    methodNote:'Score heuristics: datacenter/VPN/proxy detection (ASN & organization keywords), known abuse regions, residential ISP signals. Latency measured via timed requests; speed via Cloudflare. Results are estimates for reference.',
+    excellent:'Extremely Pure', veryPure:'Very Pure', fairlyPure:'Fairly Pure', average:'Average', impure:'Impure', extremelyImpure:'Extremely Impure',
+    residential:'Residential', datacenter:'Datacenter / Hosting', mobile:'Mobile', proxyVpn:'Proxy / VPN', unknown:'Unknown',
+    reasonDatacenter:'Datacenter/hosting IP', reasonProxy:'Proxy/VPN keywords detected', reasonMobile:'Mobile network signal',
+    reasonResidential:'Residential ISP signal', reasonAbuseRegion:'Region with higher abuse rate', reasonNoInfo:'Limited IP info',
+    copyTip:'Click IP to copy', detected:'Detected', detecting:'Detecting...',
+  }
+};
+
+const I18N_ZH = {
+  eyebrow:'实时 IP 信誉分析',
+  heroTitle:'你的 IP 到底干不干净？',
+  heroSub:'数据中心、代理、住宅？一查便知 —— 顺便看看各大平台对它的态度。',
+  ipPlaceholder:'留空检测本机 IP，或输入 IP 地址 / 域名（如 8.8.8.8）',
+  checkBtn:'开始检测', searchHint:'支持 IPv4 / IPv6 / 域名 · 数据来自多个公开 IP 情报服务',
+  appTitle:'IP 纯净度检测', purityScore:'纯净度评分', geolocation:'地理归属', awaiting:'等待检测',
+  ipAddress:'IP 地址', ispOrg:'运营商 / 组织', asn:'ASN', ipType:'IP 类型', timezone:'时区', postal:'邮编',
+  mapTitle:'位置地图', mapProvider:'© OpenStreetMap contributors',
+  serviceTitle:'平台适配度', serviceSub:'基于 IP 类型与地区推断',
+  latencyTitle:'网络延迟', latencySub:'当前网络到各节点',
+  speedTitle:'测速', speedSub:'Cloudflare 测速节点',
+  reasonsTitle:'判定依据',
+  methodNote:'评分依据：数据中心/VPN/代理识别（ASN 与组织关键词）、高风险地区、住宅运营商信号等。延迟通过定时请求测量，测速使用 Cloudflare 节点。结果仅供参考。',
+  excellent:'极度纯净', veryPure:'非常纯净', fairlyPure:'较纯净', average:'一般', impure:'不纯净', extremelyImpure:'极度不纯净',
+  residential:'家庭宽带', datacenter:'数据中心 / 机房', mobile:'移动网络', proxyVpn:'代理 / VPN', unknown:'未知',
+  reasonDatacenter:'数据中心 / 机房 IP', reasonProxy:'检测到代理 / VPN 特征', reasonMobile:'移动网络特征',
+  reasonResidential:'住宅运营商特征', reasonAbuseRegion:'来自滥用率较高地区', reasonNoInfo:'IP 信息有限',
+  copyTip:'点击 IP 可复制', detected:'已检测', detecting:'检测中…',
+  stExcellent:'非常适合', stGood:'适合', stFair:'一般', stBad:'不适合',
+  rResidential:'需要住宅 IP', rDatacenter:'机房易受限', rRegion:'受地区限制', rProxy:'代理易被拦截', rGood:'适配良好', rCaptcha:'可能触发验证',
+  dl:'下载', ul:'上传', ms:'毫秒', fail:'不可用', checking:'测速中…',
+  clickToDetect:'点击开始检测以查看结果', noCoord:'暂无坐标信息',
+  reasonTitle:'判定依据', reSpeed:'重新测速',
+  footer1:'本工具通过公开情报、ASN 类型与启发式规则综合评估，结果仅供参考。',
+  footer2:'所有检测均在浏览器本地发起，不会上传你的任何数据。',
+  errGeneric:'检测失败，请检查网络后重试', errInvalid:'IP 或域名格式不正确',
+  detectFailed:'检测失败', dlFail:'下载测试失败', ulFail:'上传测试失败',
+  privateIp:'私有 / 保留地址', detectedIp:'检测到的 IP', copied:'已复制到剪贴板',
+  envTitle:'基础上网环境检测', envSub:'浏览器本地探测', envRun:'开始检测', envRunning:'检测中…',
+  envNote:'DNS / WebRTC / 时区 / 语言 / 系统标识 / 指纹篡改均在浏览器本地检测。WebRTC 与指纹检测依赖浏览器真实环境，使用隐私插件或自动化工具可能产生偏差。',
+  typeTitle:'IP 类型识别', typeSub:'匿名性与代理特征',
+  typeNote:'基于运营商 / ASN 特征、已知数据中心名单与公开情报综合推断。住宅代理与 Tor 出口具备很强的隐蔽性，无法 100% 判定，结果仅供参考。',
+  latencyRun:'测试延迟', latencyRunning:'测试中…',
+  dlRun:'测下载', ulRun:'测上传', dlRunning:'测下载中…', ulRunning:'测上传中…',
+  envDns:'DNS 检测', envDnsOk:'DNS 正常', envDnsWarn:'DNS 可能泄漏', envDnsDesc:'解析出口与 IP 出口一致', envDnsDescWarn:'DNS 出口与 IP 出口地区不同',
+  envWrtc:'WebRTC 泄漏', envWrtcOk:'未泄漏', envWrtcWarn:'检测到本地/公网地址', envWrtcDesc:'未暴露额外地址', envWrtcDescWarn:'WebRTC 暴露了地址',
+  envTz:'时区一致性', envTzOk:'一致', envTzWarn:'不一致', envTzDesc:'系统时区与 IP 所在地匹配', envTzDescWarn:'系统时区与 IP 所在地不符',
+  envLang:'语言一致性', envLangOk:'一致', envLangWarn:'不一致', envLangDesc:'系统语言与 IP 地区匹配', envLangDescWarn:'系统语言与 IP 地区不符',
+  envPlatform:'系统标识一致性', envPlatformOk:'一致', envPlatformWarn:'异常', envPlatformDesc:'平台与浏览器标识一致', envPlatformDescWarn:'平台与浏览器标识冲突',
+  envFp:'指纹篡改', envFpOk:'未见异常', envFpWarn:'疑似篡改', envFpDesc:'浏览器指纹自然', envFpDescWarn:'检测到伪造/屏蔽特征',
+  typeVpn:'VPN', typeProxy:'公开代理', typeResProxy:'住宅代理', typeTor:'Tor', typeDc:'机房',
+  hit:'检出', miss:'未检出', maybe:'可能', unknown:'未知',
+};
+const I18N_EN = {
+  eyebrow:'Real-time IP reputation analysis',
+  heroTitle:'How clean is your IP?',
+  heroSub:'Datacenter, proxy or residential? Find out — plus how top platforms treat it.',
+  ipPlaceholder:'Leave blank to detect your IP, or enter an IP / domain (e.g. 8.8.8.8)',
+  checkBtn:'Check Now', searchHint:'Supports IPv4 / IPv6 / domains · Data from multiple public IP intelligence services',
+  appTitle:'IP Purity Checker', purityScore:'Purity Score', geolocation:'Geolocation', awaiting:'Awaiting check',
+  ipAddress:'IP Address', ispOrg:'ISP / Organization', asn:'ASN', ipType:'IP Type', timezone:'Timezone', postal:'Postal Code',
+  mapTitle:'Location Map', mapProvider:'© OpenStreetMap contributors',
+  serviceTitle:'Platform Compatibility', serviceSub:'Inferred from IP type & region',
+  latencyTitle:'Network Latency', latencySub:'From your network to nodes',
+  speedTitle:'Speed Test', speedSub:'Cloudflare speed node',
+  reasonsTitle:'Detection Basis',
+  methodNote:'Score heuristics: datacenter/VPN/proxy detection (ASN & organization keywords), known abuse regions, residential ISP signals. Latency via timed requests; speed via Cloudflare. Results are estimates for reference.',
+  excellent:'Extremely Pure', veryPure:'Very Pure', fairlyPure:'Fairly Pure', average:'Average', impure:'Impure', extremelyImpure:'Extremely Impure',
+  residential:'Residential', datacenter:'Datacenter / Hosting', mobile:'Mobile', proxyVpn:'Proxy / VPN', unknown:'Unknown',
+  reasonDatacenter:'Datacenter / hosting IP', reasonProxy:'Proxy / VPN keywords detected', reasonMobile:'Mobile network signal',
+  reasonResidential:'Residential ISP signal', reasonAbuseRegion:'Region with higher abuse rate', reasonNoInfo:'Limited IP info',
+  copyTip:'Click IP to copy', detected:'Detected', detecting:'Detecting...',
+  stExcellent:'Excellent', stGood:'Good', stFair:'Fair', stBad:'Poor',
+  rResidential:'Residential IP required', rDatacenter:'Datacenter often limited', rRegion:'Region restricted', rProxy:'Proxy often blocked', rGood:'Good compatibility', rCaptcha:'May trigger CAPTCHA',
+  dl:'Download', ul:'Upload', ms:'ms', fail:'N/A', checking:'Testing...',
+  clickToDetect:'Click Check to see results', noCoord:'No coordinates available',
+  reasonTitle:'Detection Basis', reSpeed:'Re-test',
+  footer1:'Results are estimated from public intelligence, ASN types and heuristics, for reference only.',
+  footer2:'All checks run locally in your browser. Your data is never uploaded.',
+  errGeneric:'Check failed. Please check your connection.', errInvalid:'Invalid IP or domain format',
+  detectFailed:'Check failed', dlFail:'Download test failed', ulFail:'Upload test failed',
+  privateIp:'Private / reserved address', detectedIp:'Detected IP', copied:'Copied to clipboard',
+  envTitle:'Basic Network Checks', envSub:'Detected locally in browser', envRun:'Run Checks', envRunning:'Checking…',
+  envNote:'DNS, WebRTC, timezone, language, platform and fingerprint checks all run locally in your browser. Privacy extensions or automation tools may affect WebRTC and fingerprint results.',
+  typeTitle:'IP Type Detection', typeSub:'Anonymity & proxy signals',
+  typeNote:'Inferred from ISP/ASN traits, known datacenter lists and public intelligence. Residential proxies and Tor exits are highly evasive and cannot be determined with 100% certainty. For reference only.',
+  latencyRun:'Test Latency', latencyRunning:'Testing…',
+  dlRun:'Test Download', ulRun:'Test Upload', dlRunning:'Testing download…', ulRunning:'Testing upload…',
+  envDns:'DNS Check', envDnsOk:'Normal', envDnsWarn:'Possible leak', envDnsDesc:'DNS exit matches IP exit', envDnsDescWarn:'DNS exit region differs from IP',
+  envWrtc:'WebRTC Leak', envWrtcOk:'No leak', envWrtcWarn:'Address exposed', envWrtcDesc:'No additional addresses exposed', envWrtcDescWarn:'WebRTC exposed an address',
+  envTz:'Timezone Match', envTzOk:'Match', envTzWarn:'Mismatch', envTzDesc:'System timezone matches IP region', envTzDescWarn:'System timezone differs from IP region',
+  envLang:'Language Match', envLangOk:'Match', envLangWarn:'Mismatch', envLangDesc:'System language matches IP region', envLangDescWarn:'System language differs from IP region',
+  envPlatform:'Platform Consistency', envPlatformOk:'Consistent', envPlatformWarn:'Anomaly', envPlatformDesc:'Platform matches browser identity', envPlatformDescWarn:'Platform conflicts with browser identity',
+  envFp:'Fingerprint Tampering', envFpOk:'No anomaly', envFpWarn:'Possible tampering', envFpDesc:'Browser fingerprint appears natural', envFpDescWarn:'Spoofing/blocking signals detected',
+  typeVpn:'VPN', typeProxy:'Public Proxy', typeResProxy:'Residential Proxy', typeTor:'Tor', typeDc:'Datacenter',
+  hit:'Detected', miss:'Not detected', maybe:'Possible', unknown:'Unknown',
+};
+
+/* ============ Constants ============ */
+const HOSTING_KEYWORDS = [
+  'amazon','aws','google cloud','digitalocean','vultr','linode','hetzner','ovh','microsoft','azure',
+  'alibaba','tencent cloud','oracle','ibm','leaseweb','choopa','quadra','contabo','净化','数据中心',
+  'cloud','hosting','server','datacenter','data center','colocation','peerless','psychz','limestone',
+  'perfect','cogent','he.net','hurricane','level3','centurylink','tamatic','comba','gcore','cdn77'
+];
+const VPN_KEYWORDS = ['vpn','proxy','tunnel','openvpn','wireguard','nord','expressvpn','surfshark','private internet','mullvad','cyberghost','hide.me','purevpn','ipvanish'];
+const MOBILE_KEYWORDS = ['mobile','wireless','cellular','4g','5g','lte','verizon wireless','at&t mobility','t-mobile','china mobile','china unicom','china telecom'];
+const DATACENTER_ASNS = new Set([
+  16509,15169,14061,20473,63949,24940,12876,8075,37963,132203,14618,36385,9009,1299,3356,
+  3549,7018,4637,6939,64500,197207,51167,16276,20860,31133,49505,134779
+]);
+const ABUSE_COUNTRIES = new Set(['RU','CN','IN','BR','IR','KP','VN','ID','UA','TR','NG','PK','BD']);
+
+const SERVICES = [
+  { key:'youtube', name:'YouTube', svg:'youtube', color:'#FF0000', type:'stream', region:false },
+  { key:'netflix', name:'Netflix', svg:'netflix', color:'#E50914', type:'stream', region:true },
+  { key:'openai',  name:'ChatGPT', svg:'openai', color:'#10A37F', type:'ai', region:true },
+  { key:'google',  name:'Google', svg:'google', color:'#4285F4', type:'search', region:false },
+  { key:'instagram', name:'Instagram', svg:'instagram', color:'#E4405F', type:'social', region:false },
+  { key:'tiktok',  name:'TikTok', svg:'tiktok', color:'#25F4EE', type:'social', region:true },
+  { key:'amazon',  name:'Amazon', svg:'amazon', color:'#FF9900', type:'shop', region:true },
+  { key:'spotify', name:'Spotify', svg:'spotify', color:'#1DB954', type:'stream', region:true },
+];
+
+const ENDPOINTS = [
+  { key:'cloudflare', name:'Cloudflare', svg:'cloudflare', color:'#F38020', url:'https://www.cloudflare.com/favicon.ico' },
+  { key:'wechat',     name:'微信 WeChat', svg:'wechat', color:'#07C160', url:'https://www.wechat.com/favicon.ico' },
+  { key:'openai',     name:'OpenAI / GPT', svg:'openai', color:'#10A37F', url:'https://openai.com/favicon.ico' },
+  { key:'github',     name:'GitHub', svg:'github', color:'#6e7681', url:'https://github.com/favicon.ico' },
+  { key:'google',     name:'Google', svg:'google', color:'#4285F4', url:'https://www.google.com/favicon.ico' },
+  { key:'tiktok',     name:'TikTok', svg:'tiktok', color:'#25F4EE', url:'https://www.tiktok.com/favicon.ico' },
+];
+
+/* ============ State ============ */
+const state = { lang:'zh', theme:'light', ipInfo:null, purity:null, map:null, marker:null, tileLayer:null, tileIdx:0, currentInfo:null, latencies:{}, testing:false };
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+function t(key){ return (state.lang==='zh' ? I18N_ZH : I18N_EN)[key] || key; }
+
+function init(){
+  const savedLang = localStorage.getItem('ipc-lang') || 'zh';
+  const savedTheme = localStorage.getItem('ipc-theme') || 'light';
+  state.lang = savedLang; state.theme = savedTheme;
+  applyLang(); applyTheme(); renderStaticServices(); renderStaticLatency(); bindEvents();
+  initMap();
+  detect();
+}
+
+function applyLang(){
+  document.documentElement.lang = state.lang==='zh' ? 'zh-CN' : 'en';
+  $$('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if(t(k)!==k) el.textContent = t(k); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+  if(state.ipInfo){ renderAll(); }
+}
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.theme);
+  $('#themeBtn').innerHTML = `<span class="material-symbols-rounded">${state.theme==='dark'?'light_mode':'dark_mode'}</span>`;
+}
+function bindEvents(){
+  $('#langBtn').addEventListener('click', ()=>{
+    state.lang = state.lang==='zh'?'en':'zh';
+    localStorage.setItem('ipc-lang', state.lang);
+    applyLang();
+  });
+  $('#themeBtn').addEventListener('click', ()=>{
+    state.theme = state.theme==='dark'?'light':'dark';
+    localStorage.setItem('ipc-theme', state.theme);
+    applyTheme();
+  });
+  $('#checkBtn').addEventListener('click', ()=>detect());
+  $('#ipInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') detect(); });
+  $('#latencyBtn').addEventListener('click', ()=>runLatencyTests());
+  $('#envBtn').addEventListener('click', ()=>runEnvChecks());
+  $('#dlBtn').addEventListener('click', ()=>runSpeedTest('dl'));
+  $('#ulBtn').addEventListener('click', ()=>runSpeedTest('ul'));
+  const copyIp = ()=>{
+    if(state.ipInfo && navigator.clipboard) navigator.clipboard.writeText(state.ipInfo.ip).then(()=>showToast(t('copied')));
+  };
+  $('#kvIp').addEventListener('click', copyIp);
+  $('#bannerCopy').addEventListener('click', copyIp);
+}
+
+function showToast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 2000);
+}
+function setLoading(on){
+  $('#loadingBar').classList.toggle('show', on);
+  $('#checkBtn').disabled = on;
+  $('#checkBtn').querySelector('span:last-child').textContent = on ? t('checking') : t('checkBtn');
+  $('#mainContent').classList.toggle('skeleton', on && !state.ipInfo);
+}
+
+/* ============ IP Info Fetch ============ */
+async function fetchIPInfo(input){
+  const target = input.trim();
+  // Validate basic format
+  if(target){
+    const valid = /^(\d{1,3}\.){3}\d{1,3}$/.test(target) || /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(target) || target.includes(':');
+    if(!valid) throw new Error('invalid');
+  }
+  const providers = [
+    async ()=>{
+      const url = `https://ipwho.is/${target?encodeURIComponent(target):''}`;
+      const r = await fetch(url, {cache:'no-store'});
+      if(!r.ok) throw new Error('ipwho');
+      const d = await r.json();
+      if(d.success===false) throw new Error('ipwho error');
+      return {
+        ip:d.ip, city:d.city||'', region:d.region||'', countryCode:d.country_code||'',
+        country:d.country||'', lat:d.latitude, lon:d.longitude,
+        org:(d.connection&&d.connection.org)||'', asn:(d.connection&&d.connection.asn)?('AS'+d.connection.asn):'',
+        tz:(d.timezone&&d.timezone.id)||'', postal:d.postal||'', source:'ipwho.is'
+      };
+    },
+    async ()=>{
+      const url = target ? `https://ipinfo.io/${encodeURIComponent(target)}/json` : 'https://ipinfo.io/json';
+      const r = await fetch(url, {cache:'no-store'});
+      if(!r.ok) throw new Error('ipinfo');
+      const d = await r.json();
+      if(!d.ip) throw new Error('ipinfo error');
+      const loc = (d.loc||'').split(',');
+      return {
+        ip:d.ip, city:d.city||'', region:d.region||'', countryCode:d.country||'',
+        country:d.country||'', lat:loc[0]?parseFloat(loc[0]):null, lon:loc[1]?parseFloat(loc[1]):null,
+        org:d.org||'', asn:(d.org&&d.org.match(/AS\d+/)?d.org.match(/AS\d+/)[0]:'')||'',
+        tz:d.timezone||'', postal:d.postal||'', source:'ipinfo.io'
+      };
+    },
+    async ()=>{
+      const url = target ? `https://ipapi.co/${encodeURIComponent(target)}/json/` : 'https://ipapi.co/json/';
+      const r = await fetch(url, {cache:'no-store'});
+      if(!r.ok) throw new Error('ipapi');
+      const d = await r.json();
+      if(d.error) throw new Error(d.reason||'ipapi error');
+      return {
+        ip:d.ip, city:d.city||'', region:d.region||'', countryCode:d.country_code||'',
+        country:d.country_name||'', lat:d.latitude, lon:d.longitude,
+        org:d.org||'', asn:d.asn||'', tz:d.timezone||'', postal:d.postal||'',
+        source:'ipapi.co'
+      };
+    }
+  ];
+  let lastErr;
+  for(const p of providers){
+    try { const info = await p(); if(info && info.ip) return info; }
+    catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('all failed');
+}
+
+/* ============ Purity scoring ============ */
+function computePurity(info){
+  const org = (info.org||'').toLowerCase();
+  const asnStr = info.asn||'';
+  const asnNum = parseInt(asnStr.replace(/\D/g,''),10);
+  const cc = (info.countryCode||'').toUpperCase();
+  let score = 100;
+  const reasons = [];
+  let type = 'unknown';
+
+  const isDatacenter = DATACENTER_ASNS.has(asnNum) || HOSTING_KEYWORDS.some(k=>org.includes(k));
+  const isVpn = VPN_KEYWORDS.some(k=>org.includes(k));
+  const isMobile = MOBILE_KEYWORDS.some(k=>org.includes(k));
+
+  if(isDatacenter){ score -= 45; type='datacenter'; reasons.push({k:'reasonDatacenter', type:'neg'}); }
+  if(isVpn){ score -= 30; type='proxyVpn'; reasons.push({k:'reasonProxy', type:'neg'}); }
+  if(isMobile){ score += 4; type='mobile'; reasons.push({k:'reasonMobile', type:'pos'}); }
+  if(!isDatacenter && !isVpn && !isMobile && org){ score += 6; type='residential'; reasons.push({k:'reasonResidential', type:'pos'}); }
+  if(ABUSE_COUNTRIES.has(cc)){ score -= 6; reasons.push({k:'reasonAbuseRegion', type:'neg'}); }
+  if(!org && !asnStr){ score -= 12; type='unknown'; reasons.push({k:'reasonNoInfo', type:'neu'}); }
+
+  // private / reserved addresses
+  const ip = info.ip||'';
+  if(/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.)/.test(ip) || ip==='::1'){
+    score = 0; type='proxyVpn'; reasons.push({k:'privateIp', type:'neg'});
+  }
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  return { score, type, reasons };
+}
+
+function gradeOf(score){
+  if(score>=90) return {label:t('excellent'), color:'var(--md-sys-color-success)'};
+  if(score>=75) return {label:t('veryPure'), color:'var(--md-sys-color-success)'};
+  if(score>=60) return {label:t('fairlyPure'), color:'var(--md-sys-color-warning)'};
+  if(score>=40) return {label:t('average'), color:'var(--md-sys-color-warning)'};
+  if(score>=20) return {label:t('impure'), color:'var(--md-sys-color-error)'};
+  return {label:t('extremelyImpure'), color:'var(--md-sys-color-error)'};
+}
+function typeLabel(type){ return t(type) || type; }
+
+/* ============ Country name localization ============ */
+const COUNTRY_ZH = {
+  CN:'中国大陆', US:'美国', JP:'日本', KR:'韩国', GB:'英国', DE:'德国', FR:'法国', SG:'新加坡',
+  HK:'中国香港', TW:'中国台湾', MO:'中国澳门', CA:'加拿大', AU:'澳大利亚', IN:'印度', BR:'巴西',
+  RU:'俄罗斯', IT:'意大利', NL:'荷兰', ES:'西班牙', CH:'瑞士', SE:'瑞典', NO:'挪威', FI:'芬兰',
+  ID:'印度尼西亚', MY:'马来西亚', TH:'泰国', VN:'越南', PH:'菲律宾', TR:'土耳其', IR:'伊朗',
+  UA:'乌克兰', PL:'波兰', MX:'墨西哥', ZA:'南非', NZ:'新西兰', IE:'爱尔兰', BE:'比利时', AT:'奥地利'
+};
+function localizedCountry(info){
+  const cc = (info.countryCode||'').toUpperCase();
+  let country = info.country || cc;
+  if(state.lang==='zh' && COUNTRY_ZH[cc]) country = COUNTRY_ZH[cc];
+  return country;
+}
+function twemojiFlag(cc){
+  if(!cc || cc.length!==2) return '';
+  const cps = [...cc.toUpperCase()].map(c=>(127397+c.charCodeAt(0)).toString(16)).join('-');
+  // Use jdecked/twemoji mirror (direct 200) instead of the archived twitter repo (301 → broken)
+  return `https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.0.3/assets/72x72/${cps}.png`;
+}
+// Every Twemoji flag is drawn in the SAME rounded box (~1.385:1), not the country's real ratio.
+// This table maps country codes to the flag's TRUE width/height ratio so we can reshape the
+// Twemoji artwork into the correct national proportion. Unknown codes default to 3:2.
+const FLAG_RATIOS = {
+  cn:1.5, hk:1.5, mo:1.5, tw:1.5, jp:1.5, kr:1.5, kp:1.5, in:1.5, id:1.5, th:1.5,
+  vn:1.5, my:2, ph:2, sg:1.5, mm:2, kh:1.5, la:1.5, bd:1.6, np:1.5, lk:2, pk:1.5,
+  us:1.9, ca:2, mx:1.75, br:1.43, ar:1.8, cl:1.5, co:1.5, pe:2, ve:1.5, uy:1.5,
+  gb:2, ie:2, fr:1.5, de:1.5, it:1.5, es:1.5, pt:1.5, nl:1.5, be:1.5, ch:1,
+  at:1.5, se:1.6, no:1.375, dk:1.56, fi:1.8, pl:1.6, cz:1.5, sk:1.5, hu:2,
+  ro:1.5, bg:1.5, gr:1.5, tr:1.5, ru:1.5, ua:1.5, by:2, lt:1.666, lv:2, ee:1.57,
+  au:2, nz:2, za:2, il:2, ir:1.75, ae:2, sa:2, eg:1.5, ng:1, ke:2, gh:1.5,
+  kz:2, uz:2, mn:2, ge:1.5, az:2, am:2, md:1.5, si:2, hr:1.5, rs:1.5, ba:1.5
+};
+function flagAspect(cc){ return FLAG_RATIOS[(cc||'').toLowerCase()] || 1.5; }
+// Fallback only — used if the Twemoji CDN fails to load
+function nationalFlagUrl(cc){
+  if(!cc || cc.length!==2) return '';
+  return `https://flagcdn.com/h120/${cc.toLowerCase()}.png`;
+}
+
+/* ============ Rendering ============ */
+function renderAll(){
+  if(!state.ipInfo || !state.purity) return;
+  const info = state.ipInfo, p = state.purity;
+
+  // Gauge
+  $('#gaugeScore').innerHTML = `${p.score}<small>/100</small>`;
+  const g = gradeOf(p.score);
+  const gradeEl = $('#gaugeGrade'); gradeEl.textContent = g.label; gradeEl.style.color = g.color;
+  const prog = $('#gaugeProgress');
+  prog.style.stroke = g.color;
+  prog.style.strokeDashoffset = 527.79 * (1 - p.score/100);
+  $('#ipTypeBadge').innerHTML = `<span class="material-symbols-rounded" style="font-size:16px;">${p.type==='datacenter'?'dns':p.type==='mobile'?'phone_iphone':p.type==='proxyVpn'?'vpn_key':'home'}</span><span>${typeLabel(p.type)}</span>`;
+
+  // Detected IP banner
+  $('#bannerIp').textContent = info.ip;
+
+  // Location
+  const country = localizedCountry(info);
+  const flagEl = $('#flagImg');
+  const cc = (info.countryCode||'un').toLowerCase();
+  const fW = Math.round(44 * flagAspect(cc));
+  flagEl.style.width = fW + 'px';
+  // Twemoji artwork (rounded, cartoon style) reshaped to the country's true flag ratio.
+  // Fallback chain: Twemoji → true-ratio flagcdn → low-res flagcdn.
+  flagEl.onerror = ()=>{
+    const cur = flagEl.src;
+    if(cur.indexOf('72x72')!==-1 || cur.indexOf('twemoji')!==-1){ flagEl.src = `https://flagcdn.com/h120/${cc}.png`; }
+    else if(cur.indexOf('h120')!==-1){ flagEl.src = `https://flagcdn.com/w80/${cc}.png`; }
+    else { flagEl.onerror=null; }
+  };
+  flagEl.src = twemojiFlag(info.countryCode);
+  const city = info.city || '';
+  const region = info.region || '';
+  $('#locPlace').textContent = [region, city].filter(Boolean).join(' · ') || country;
+  $('#locCountry').textContent = [country, city].filter((v,i,a)=>v && a.indexOf(v)===i).join(' · ');
+  $('#locSource').textContent = `via ${info.source}`;
+  $('#kvIp').textContent = info.ip;
+  $('#kvIp').style.cursor = 'pointer';
+  $('#kvOrg').textContent = info.org || '--';
+  $('#kvAsn').textContent = info.asn || '--';
+  $('#kvType').textContent = typeLabel(p.type);
+  $('#kvTz').textContent = info.tz || '--';
+  $('#kvPostal').textContent = info.postal || '--';
+
+  // Map
+  updateMap(info);
+
+  // Services
+  renderServices(info, p);
+  // Reasons
+  renderReasons(p);
+  // IP type detection (local heuristics, immediate)
+  renderTypeChecks(info, p);
+  // Environment checks: render idle placeholders; latency/speed are manual-only
+  renderEnvChecksIdle();
+  renderLatencyIdle();
+}
+
+/* ---- Map tile providers (with auto fallback) ---- */
+const TILE_PROVIDERS = [
+  { id:'amap', name:'高德', crs:'gcj02', maxZoom:18, subdomains:'1234',
+    url:'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}',
+    attribution:'© 高德地图' },
+  { id:'arcgis', name:'ArcGIS', crs:'wgs84', maxZoom:18, subdomains:'abc',
+    url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution:'© Esri' },
+  { id:'osm', name:'OpenStreetMap', crs:'wgs84', maxZoom:19, subdomains:'abc',
+    url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:'© OpenStreetMap contributors' },
+];
+/* ---- WGS84 → GCJ-02 (for AMap tiles in China) ---- */
+const GCJ_PI=Math.PI, GCJ_A=6378245.0, GCJ_EE=0.00669342162296594323;
+function outOfChina(lat,lon){ return !(lon>73.66&&lon<135.05&&lat>3.86&&lat<53.55); }
+function gcjTransformLat(x,y){
+  let r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*GCJ_PI)+20*Math.sin(2*x*GCJ_PI))*2/3;
+  r+=(20*Math.sin(y*GCJ_PI)+40*Math.sin(y/3*GCJ_PI))*2/3;
+  r+=(160*Math.sin(y/12*GCJ_PI)+320*Math.sin(y*GCJ_PI/30))*2/3;
+  return r;
+}
+function gcjTransformLon(x,y){
+  let r=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*GCJ_PI)+20*Math.sin(2*x*GCJ_PI))*2/3;
+  r+=(20*Math.sin(x*GCJ_PI)+40*Math.sin(x/3*GCJ_PI))*2/3;
+  r+=(150*Math.sin(x/12*GCJ_PI)+300*Math.sin(x/30*GCJ_PI))*2/3;
+  return r;
+}
+function wgs84ToGcj02(lat,lon){
+  if(outOfChina(lat,lon)) return [lat,lon];
+  let dLat=gcjTransformLat(lon-105.0, lat-35.0);
+  let dLon=gcjTransformLon(lon-105.0, lat-35.0);
+  const radLat=lat/180.0*GCJ_PI;
+  let magic=Math.sin(radLat); magic=1-GCJ_EE*magic*magic;
+  const sqrtMagic=Math.sqrt(magic);
+  dLat=(dLat*180.0)/((GCJ_A*(1-GCJ_EE))/(magic*sqrtMagic)*GCJ_PI);
+  dLon=(dLon*180.0)/(GCJ_A/sqrtMagic*Math.cos(radLat)*GCJ_PI);
+  return [lat+dLat, lon+dLon];
+}
+function refreshMapMarker(){
+  if(!state.map || !state.currentInfo) return;
+  const info=state.currentInfo;
+  let lat=parseFloat(info.lat), lon=parseFloat(info.lon);
+  if(!isFinite(lat)||!isFinite(lon)) return;
+  const p=TILE_PROVIDERS[state.tileIdx];
+  if(p && p.crs==='gcj02'){ const c=wgs84ToGcj02(lat,lon); lat=c[0]; lon=c[1]; }
+  state.map.setView([lat,lon], 11);
+  if(state.marker) state.map.removeLayer(state.marker);
+  state.marker=L.marker([lat,lon]).addTo(state.map)
+    .bindPopup(`${localizedCountry(info)} · ${info.city||''}`).openPopup();
+  setTimeout(()=>state.map.invalidateSize(), 100);
+}
+function updateMap(info){
+  const lat=parseFloat(info.lat), lon=parseFloat(info.lon);
+  $('#mapCoord').textContent = (isFinite(lat)&&isFinite(lon)) ? `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E` : t('noCoord');
+  state.currentInfo=info;
+  refreshMapMarker();
+}
+
+function iconUrl(slug){
+  return `https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${slug}.svg`;
+}
+function brandIcon(slug, color, cls){
+  return `<span class="brand-icon ${cls||''}" style="color:${color}; -webkit-mask-image:url('${iconUrl(slug)}'); mask-image:url('${iconUrl(slug)}');"></span>`;
+}
+
+function renderStaticServices(){
+  // placeholder built in renderServices
+}
+function renderServices(info, p){
+  const isDc = p.type==='datacenter', isVpn = p.type==='proxyVpn', isMobile = p.type==='mobile';
+  const cc = (info.countryCode||'').toUpperCase();
+  const list = $('#serviceList');
+  list.innerHTML = SERVICES.map(s=>{
+    let status, reason;
+    if(isVpn){ status='bad'; reason=t('rProxy'); }
+    else if(isDc){
+      if(s.type==='ai'||s.type==='search'){ status='fair'; reason=t('rCaptcha'); }
+      else { status='bad'; reason=t('rDatacenter'); }
+    } else if(s.region && ABUSE_COUNTRIES.has(cc)){ status='fair'; reason=t('rRegion'); }
+    else if(isMobile){ status='good'; reason=t('rGood'); }
+    else { status='excellent'; reason=t('rGood'); }
+    const map = {excellent:t('stExcellent'),good:t('stGood'),fair:t('stFair'),bad:t('stBad')};
+    return `<div class="service-item">
+      ${brandIcon(s.svg, s.color, 'service-logo')}
+      <div class="service-meta"><div class="service-name">${s.name}</div><div class="service-reason">${reason}</div></div>
+      <span class="status-pill st-${status}">${map[status]}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderReasons(p){
+  $('#reasonChips').innerHTML = p.reasons.map(r=>{
+    const icon = r.type==='neg'?'cancel':r.type==='pos'?'check_circle':'help_outline';
+    return `<span class="reason-chip rc-${r.type}"><span class="material-symbols-rounded">${icon}</span>${t(r.k)}</span>`;
+  }).join('') || `<span class="reason-chip rc-neu"><span class="material-symbols-rounded">info</span>${t('reasonNoInfo')}</span>`;
+}
+
+/* ============ Latency ============ */
+function renderStaticLatency(){
+  $('#latencyList').innerHTML = ENDPOINTS.map(e=>`
+    <div class="metric-row" data-key="${e.key}">
+      ${brandIcon(e.svg, e.color, 'metric-logo')}
+      <div style="flex:1;"><div class="metric-name">${e.name}</div><div class="ping-bar"><div style="width:0%;background:var(--md-sys-color-primary)" id="bar-${e.key}"></div></div></div>
+      <div class="metric-val" id="ping-${e.key}">--</div>
+    </div>`).join('');
+}
+
+async function pingOnce(url){
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 6000);
+  const start = performance.now();
+  try{
+    await fetch(url, {mode:'no-cors', cache:'no-store', signal:ctrl.signal});
+    return Math.round(performance.now()-start);
+  } catch(e){ return null; }
+  finally{ clearTimeout(timer); }
+}
+
+function renderLatencyIdle(){
+  ENDPOINTS.forEach(e=>{
+    const el = $('#ping-'+e.key);
+    if(el){ el.textContent='--'; el.className='metric-val'; }
+    const bar=$('#bar-'+e.key); if(bar) bar.style.width='0%';
+  });
+}
+
+async function runLatencyTests(){
+  const btn=$('#latencyBtn'); btn.disabled=true;
+  btn.querySelector('span:last-child').textContent=t('latencyRunning');
+  await Promise.allSettled(ENDPOINTS.map(async e=>{
+    const ms = await pingOnce(e.url);
+    state.latencies[e.key] = ms;
+    const el = $('#ping-'+e.key);
+    if(!el) return;
+    if(ms===null){ el.textContent = t('fail'); el.className='metric-val slow'; $('#bar-'+e.key).style.width='0%'; return; }
+    el.textContent = ms + ' ' + t('ms');
+    el.className = 'metric-val ' + (ms<150?'fast':ms<400?'mid':'slow');
+    $('#bar-'+e.key).style.width = Math.max(4, Math.min(100, 100 - ms/8)) + '%';
+    $('#bar-'+e.key).style.background = ms<150?'var(--md-sys-color-success)':ms<400?'var(--md-sys-color-warning)':'var(--md-sys-color-error)';
+  }));
+  btn.disabled=false; btn.querySelector('span:last-child').textContent=t('latencyRun');
+}
+
+/* ============ Speed test (manual, split) ============ */
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')), ms))]);
+
+async function runSpeedTest(mode){
+  if(state.testing) return;
+  state.testing = true;
+  const isDl = mode==='dl';
+  const btn = $(isDl?'#dlBtn':'#ulBtn'); btn.disabled=true;
+  btn.querySelector('span:last-child').textContent = isDl?t('dlRunning'):t('ulRunning');
+  const numEl = $(isDl?'#dlNum':'#ulNum');
+  const subEl = $(isDl?'#dlSub':'#ulSub');
+  numEl.textContent='…'; subEl.textContent=t('checking');
+
+  let mbps=null, mBs=null;
+  try{
+    if(isDl){
+      const url = `https://speed.cloudflare.com/__down?bytes=8000000&t=${Date.now()}`;
+      const start = performance.now();
+      const res = await withTimeout(fetch(url, {cache:'no-store'}), 15000);
+      const blob = await withTimeout(res.blob(), 15000);
+      const sec = (performance.now()-start)/1000;
+      mBs = blob.size/sec/1e6; mbps = mBs*8;
+    }else{
+      const data = new Uint8Array(4*1024*1024); data.fill(65);
+      const start = performance.now();
+      await withTimeout(fetch('https://speed.cloudflare.com/__up', {method:'POST', body:data, mode:'cors', cache:'no-store'}), 15000);
+      const sec = (performance.now()-start)/1000;
+      mBs = data.length/sec/1e6; mbps = mBs*8;
+    }
+  }catch(e){}
+
+  numEl.textContent = mbps!=null ? mbps.toFixed(1) : '--';
+  subEl.textContent = mBs!=null ? `${isDl?t('dl'):t('ul')} · ${mBs.toFixed(2)} MB/s` : (isDl?t('dlFail'):t('ulFail'));
+  btn.disabled=false; btn.querySelector('span:last-child').textContent = isDl?t('dlRun'):t('ulRun');
+  state.testing=false;
+}
+
+/* ============ Environment & IP-type checks ============ */
+const ENV_ITEMS = [
+  {key:'dns', icon:'dns', label:'envDns'},
+  {key:'wrtc', icon:'public', label:'envWrtc'},
+  {key:'tz', icon:'schedule', label:'envTz'},
+  {key:'lang', icon:'translate', label:'envLang'},
+  {key:'platform', icon:'computer', label:'envPlatform'},
+  {key:'fp', icon:'fingerprint', label:'envFp'},
+];
+const TYPE_ITEMS = [
+  {key:'vpn', icon:'vpn_key', label:'typeVpn'},
+  {key:'proxy', icon:'public', label:'typeProxy'},
+  {key:'resproxy', icon:'home', label:'typeResProxy'},
+  {key:'tor', icon:'locked', label:'typeTor'},
+  {key:'dc', icon:'dns', label:'typeDc'},
+];
+
+function checkItemHtml(item, status, badge, desc){
+  const badgeCls = {ok:'ci-ok',warn:'ci-warn',bad:'ci-bad',idle:'ci-idle'}[status]||'ci-idle';
+  return `<div class="check-item" data-key="${item.key}">
+    <div class="ci-icon"><span class="material-symbols-rounded">${item.icon}</span></div>
+    <div class="ci-body"><div class="ci-title">${t(item.label)}</div><div class="ci-desc">${desc}</div></div>
+    <span class="ci-badge ${badgeCls}">${badge}</span>
+  </div>`;
+}
+function setCheck(key, status, badge, desc){
+  const el = document.querySelector(`#envGrid .check-item[data-key="${key}"], #typeGrid .check-item[data-key="${key}"]`);
+  if(!el) return;
+  el.querySelector('.ci-desc').textContent = desc;
+  const b = el.querySelector('.ci-badge');
+  b.className = 'ci-badge ' + ({ok:'ci-ok',warn:'ci-warn',bad:'ci-bad',idle:'ci-idle'}[status]||'ci-idle');
+  b.textContent = badge;
+}
+function renderEnvChecksIdle(){
+  $('#envGrid').innerHTML = ENV_ITEMS.map(it=>checkItemHtml(it,'idle',t('unknown'),'--')).join('');
+}
+function renderTypeChecks(info, p){
+  $('#typeGrid').innerHTML = TYPE_ITEMS.map(it=>checkItemHtml(it,'idle',t('unknown'),'--')).join('');
+  detectIpTypes(info, p);
+}
+
+/* ---- IP type heuristics ---- */
+function detectIpTypes(info, p){
+  const org=(info.org||'').toLowerCase();
+  const asnNum=parseInt((info.asn||'').replace(/\D/g,''),10);
+  const isDc = DATACENTER_ASNS.has(asnNum) || HOSTING_KEYWORDS.some(k=>org.includes(k)) || p.type==='datacenter';
+  const isVpn = VPN_KEYWORDS.some(k=>org.includes(k)) || p.type==='proxyVpn';
+  // Residential proxy hints
+  const resProxyKw=['residential','luminati','bright data','bright-data','oxylabs','smartproxy','soax','geosurf','iproyal','netnut','resi'];
+  const isResProxy = resProxyKw.some(k=>org.includes(k));
+  // Tor exit hints (common Tor exit orgs / known flags)
+  const torKw=['tor exit','torproject','torservers','tor network','tor relay','artikel5ev','zwoelf','dhalgren'];
+  const torAsns=new Set([9009,12876,24940,51167]); // commonly seen hosting for exits (heuristic)
+  const isTor = torKw.some(k=>org.includes(k));
+  // Public proxy hints
+  const proxyKw=['proxy','open proxy','squid','mitm','anonymous'];
+  const isProxy = !isVpn && proxyKw.some(k=>org.includes(k));
+
+  const set=(key, status, badgeKey, descKey)=>setCheck(key, status, t(badgeKey), t(descKey));
+
+  if(isVpn) set('vpn','bad','hit','reasonProxy');
+  else set('vpn','ok','miss','envFpDesc');
+
+  if(isProxy) set('proxy','bad','hit','reasonProxy');
+  else if(isResProxy) set('proxy','warn','maybe','envWrtcDescWarn');
+  else set('proxy','ok','miss','envFpDesc');
+
+  if(isResProxy) set('resproxy','warn','hit','reasonProxy');
+  else if(isDc && !isVpn) set('resproxy','ok','miss','envFpDesc');
+  else set('resproxy','ok','miss','envFpDesc');
+
+  if(isTor || torAsns.has(asnNum)) set('tor', isTor?'bad':'warn', isTor?'hit':'maybe', isTor?'reasonProxy':'envDnsDescWarn');
+  else set('tor','ok','miss','envFpDesc');
+
+  if(isDc) set('dc','bad','hit','reasonDatacenter');
+  else set('dc','ok','miss','envFpDesc');
+}
+
+/* ---- Environment checks ---- */
+async function runEnvChecks(){
+  const btn=$('#envBtn'); btn.disabled=true; btn.querySelector('span:last-child').textContent=t('envRunning');
+  renderEnvChecksIdle();
+  await Promise.allSettled([checkDns(), checkWebRTC(), checkTimezone(), checkLanguage(), checkPlatform(), checkFingerprint()]);
+  btn.disabled=false; btn.querySelector('span:last-child').textContent=t('envRun');
+}
+
+async function checkDns(){
+  // Use DNS-over-HTTPS to resolve whoami.akamai.net → returns recursive resolver egress IP
+  const resolvers=['https://dns.google/resolve?name=whoami.akamai.net&type=A','https://cloudflare-dns.com/dns-query?name=whoami.akamai.net&type=A'];
+  let resolverIp=null;
+  for(const u of resolvers){
+    try{
+      const ctrl=new AbortController(); const tm=setTimeout(()=>ctrl.abort(),5000);
+      const r=await fetch(u,{headers:{accept:'application/dns-json'},signal:ctrl.signal});
+      clearTimeout(tm);
+      const d=await r.json();
+      if(d.Answer && d.Answer.length){ resolverIp=d.Answer[d.Answer.length-1].data; break; }
+    }catch(e){}
+  }
+  if(!resolverIp){ setCheck('dns','warn',t('unknown'),t('envDnsDescWarn')); return; }
+  try{
+    const g=await fetch(`https://ipwho.is/${resolverIp}`).then(r=>r.json());
+    const dnsCc=(g.country_code||'').toUpperCase();
+    const ipCc=(state.ipInfo.countryCode||'').toUpperCase();
+    const match = dnsCc===ipCc;
+    setCheck('dns', match?'ok':'warn', match?t('envDnsOk'):t('envDnsWarn'),
+      `${resolverIp} · ${match?t('envDnsDesc'):t('envDnsDescWarn')}`);
+  }catch(e){ setCheck('dns','warn',t('envDnsWarn'),`${resolverIp}`); }
+}
+
+function checkWebRTC(){
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=status=>{
+      if(done) return; done=true;
+      const exposed=status==='warn';
+      setCheck('wrtc', exposed?'warn':'ok', exposed?t('envWrtcWarn'):t('envWrtcOk'), exposed?t('envWrtcDescWarn'):t('envWrtcDesc'));
+      resolve();
+    };
+    try{
+      const pc=new RTCPeerConnection({iceServers:[]});
+      pc.createDataChannel('');
+      const ips=[];
+      const collect=c=>{
+        if(!c || !c.candidate || !c.candidate.candidate) return;
+        const m=c.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+        if(m && ips.indexOf(m[1])<0) ips.push(m[1]);
+      };
+      pc.onicecandidate=collect;
+      pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>finish('ok'));
+      setTimeout(()=>{
+        try{ pc.close(); }catch(e){}
+        // Public IPs that differ from the detected exit IP → leak signal; local-only is normal-ish
+        const exitIp=state.ipInfo?state.ipInfo.ip:'';
+        const publicIps=ips.filter(ip=>!isPrivateIp(ip) && ip!==exitIp);
+        finish(publicIps.length? 'warn':'ok');
+      }, 2500);
+    }catch(e){ finish('ok'); }
+  });
+}
+function isPrivateIp(ip){
+  return /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.)/.test(ip);
+}
+
+function checkTimezone(){
+  let sysTz='';
+  try{ sysTz=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
+  const ipTz=state.ipInfo?state.ipInfo.tz:'';
+  const regionOf= tz => (tz||'').split('/')[0];
+  const match = sysTz && ipTz && (regionOf(sysTz)===regionOf(ipTz));
+  setCheck('tz', match?'ok':'warn', match?t('envTzOk'):t('envTzWarn'),
+    `${sysTz||'?'} / ${ipTz||'?'} · ${match?t('envTzDesc'):t('envTzDescWarn')}`);
+}
+
+function checkLanguage(){
+  const lang=navigator.language||'';
+  const cc=(state.ipInfo&&state.ipInfo.countryCode||'').toUpperCase();
+  let match=true;
+  const langCc=(lang.split('-')[1]||lang.split('_')[1]||'').toUpperCase();
+  if(langCc && cc && langCc.length===2 && /^[A-Z]{2}$/.test(langCc)){
+    // allow loose grouping
+    const groups=[['CN','HK','MO','TW'],['US','CA'],['GB','IE','AU','NZ'],['DE','AT','CH'],['FR','BE','CH']];
+    const inGroup=groups.find(g=>g.includes(cc)&&g.includes(langCc));
+    match = langCc===cc || !!inGroup;
+  }
+  setCheck('lang', match?'ok':'warn', match?t('envLangOk'):t('envLangWarn'), `${lang} / ${cc||'?'} · ${match?t('envLangDesc'):t('envLangDescWarn')}`);
+}
+
+function checkPlatform(){
+  const plat=navigator.platform||'';
+  const ua=navigator.userAgent||'';
+  let uaOs='';
+  if(/Windows/i.test(ua)) uaOs='Win';
+  else if(/Mac/i.test(ua)) uaOs='Mac';
+  else if(/Linux/i.test(ua)&&!/Android/i.test(ua)) uaOs='Linux';
+  else if(/Android/i.test(ua)) uaOs='Android';
+  else if(/iPhone|iPad/i.test(ua)) uaOs='iOS';
+  let match=true;
+  if(uaOs==='Win' && !/Win/i.test(plat)) match=false;
+  if(uaOs==='Mac' && !/Mac/i.test(plat)) match=false;
+  setCheck('platform', match?'ok':'warn', match?t('envPlatformOk'):t('envPlatformWarn'),
+    `${plat||'?'} · ${match?t('envPlatformDesc'):t('envPlatformDescWarn')}`);
+}
+
+function checkFingerprint(){
+  const signals=[];
+  let plausible=true;
+  // webdriver automation flag
+  if(navigator.webdriver===true) plausible=false;
+  // screen / color depth sanity
+  if(!window.screen || screen.width<=0) plausible=false;
+  // canvas fingerprint: render once, check it's non-trivial & stable
+  try{
+    const c=document.createElement('canvas'); c.width=200;c.height=50;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#f60';ctx.fillRect(0,0,120,30);
+    ctx.fillStyle='#069';ctx.font='16px sans-serif';ctx.fillText('fp😀test',2,22);
+    const data=c.toDataURL();
+    if(!data || data.length<100) plausible=false;
+    // sample twice for stability
+    const data2=c.toDataURL();
+    if(data!==data2) plausible=false;
+  }catch(e){ plausible=false; }
+  // plugins count being 0 can indicate spoofing (common in hardened browsers)
+  if((navigator.plugins&&navigator.plugins.length===0)) signals.push(t('envFpWarn'));
+
+  setCheck('fp', plausible?'ok':'warn', plausible?t('envFpOk'):t('envFpWarn'),
+    `${plausible?t('envFpDesc'):t('envFpDescWarn')}${signals.length?' · '+signals[0]:''}`);
+}
+
+/* ============ Map init ============ */
+function initMap(){
+  state.map = L.map('map', { scrollWheelZoom:false, attributionControl:true }).setView([20,0], 2);
+  state.currentInfo=null;
+  loadTileProvider(0);
+  setTimeout(()=>state.map.invalidateSize(), 250);
+}
+function loadTileProvider(idx){
+  if(idx >= TILE_PROVIDERS.length){
+    // All providers failed: show a graceful message on the map area
+    $('#map').innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:8px;color:var(--md-sys-color-on-surface-variant);font-size:13px;text-align:center;padding:16px;"><span class="material-symbols-rounded" style="font-size:34px;">map_off</span><span>${state.lang==='zh'?'地图瓦片暂时无法加载':'Map tiles unavailable'}</span></div>`;
+    return;
+  }
+  state.tileIdx = idx;
+  const prov = TILE_PROVIDERS[idx];
+  const attrEl = $('#mapAttribution');
+  if(attrEl) attrEl.textContent = prov.attribution;
+  const layer = L.tileLayer(prov.url, {
+    maxZoom: prov.maxZoom||18, attribution: prov.attribution||'',
+    subdomains: prov.subdomains||'abc'
+  });
+  let loaded=0, errors=0, switched=false;
+  layer.on('tileload', ()=>{ loaded++; });
+  const switchNext = ()=>{
+    if(switched) return; switched=true;
+    try{ state.map.removeLayer(layer); }catch(e){}
+    loadTileProvider(idx+1);
+  };
+  layer.on('tileerror', ()=>{ errors++; if(errors>=4 && loaded===0) switchNext(); });
+  layer.addTo(state.map);
+  state.tileLayer = layer;
+  refreshMapMarker();
+  // Watchdog: if no tile loaded in time, fall back to next provider
+  setTimeout(()=>{ if(!switched && loaded===0) switchNext(); }, 5500);
+  setTimeout(()=>state.map.invalidateSize(), 120);
+}
+
+/* ============ Main detect ============ */
+async function detect(){
+  setLoading(true);
+  // reset gauge
+  $('#gaugeScore').innerHTML = `--<small>/100</small>`;
+  const gradeEl = $('#gaugeGrade'); gradeEl.textContent = t('detecting'); gradeEl.style.color='var(--md-sys-color-on-surface-variant)';
+  $('#gaugeProgress').style.strokeDashoffset = 527.79;
+  $('#bannerIp').textContent = t('detecting');
+  try{
+    const info = await fetchIPInfo($('#ipInput').value);
+    state.ipInfo = info;
+    state.purity = computePurity(info);
+    renderAll();
+  }catch(e){
+    showToast(e.message==='invalid' ? t('errInvalid') : t('errGeneric'));
+    const gradeEl = $('#gaugeGrade'); gradeEl.textContent = t('detectFailed'); gradeEl.style.color='var(--md-sys-color-error)';
+  }finally{
+    setLoading(false);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
